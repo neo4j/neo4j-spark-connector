@@ -33,3 +33,5 @@ spark.read
     .option("labels", "Person")
     .load()
     .show()
+
+spark.stop()

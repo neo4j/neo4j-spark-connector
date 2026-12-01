@@ -173,6 +173,7 @@ neoDF = (
 # which will contain the additional columns
 # `<id>` and `<labels>`
 neoDF.write.saveAsTable("users_new_example")
+spark.stop()
 ----
 
 === Delta tables to Neo4j nodes and relationships
@@ -227,6 +228,7 @@ relDF = spark.read.table("customers_products_example")
     .option("relationship.properties", "quantity,order")
     .save()
 )
+spark.stop()
 ----
 
 === Neo4j nodes to Delta tables
@@ -245,6 +247,7 @@ df = (
 
 # Write the DataFrame to another Delta table
 df.write.saveAsTable("customers_status_example")
+spark.stop()
 ----
 
 [#limitations]

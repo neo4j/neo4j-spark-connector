@@ -47,6 +47,7 @@ val df = spark.read
     .load()
 
 df.show()
+spark.stop()
 // end::code-read[]
 
 // tag::check[]

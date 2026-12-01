@@ -26,6 +26,7 @@ df.write.format("org.neo4j.spark.DataSource")
   .option("url", "neo4j://second.host.com:7687")
   .option("labels", "Person")
   .save()
+spark.stop()
 ----
 
 Another case to use multiple connections is when you want to merge two data sources.
@@ -48,6 +49,7 @@ val dfTwo = spark.read.format("org.neo4j.spark.DataSource")
   .load()
 
 val dfJoin = dfOne.join(dfTwo, dfOne("name") === dfTwo("name"))
+spark.stop()
 ----
 
 
@@ -76,6 +78,7 @@ val df = spark.read.format("org.neo4j.spark.DataSource")
         .option("authentication.basic.password", "neo4jpassword")
         .option("labels", "Person")
         .load()
+spark.stop()
 ----
 
 Alternatively, you can specify a global configuration in the Spark Session to avoid retyping connection options every time.
@@ -102,6 +105,7 @@ val dfPerson = spark.read.format("org.neo4j.spark.DataSource")
 val dfProduct = spark.read.format("org.neo4j.spark.DataSource")
         .option("labels", "Product")
         .load()
+spark.stop()
 ----
 
 The following table captures the most common configuration settings to use with the Neo4j driver.  For full
