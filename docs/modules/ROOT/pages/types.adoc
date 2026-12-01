@@ -6,6 +6,12 @@ that describes how values are stored in the database, but these types do not alw
 
 In some cases, there are data types that Neo4j provides that Spark does not have an equivalent for, and vice versa.
 
+[NOTE]
+====
+Spark 4.0, 4.1, and 4.2 support is compatibility support only.
+The connector runs in these environments, but it does not support any new Spark features or data types introduced in Spark 4.0, 4.1, 4.2, or 4.3, such as the `GEOMETRY`, `GEOGRAPHY`, and `VARIANT` types.
+====
+
 [#type_mappings]
 == Data type mappings
 
