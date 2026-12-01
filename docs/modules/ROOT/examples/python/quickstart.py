@@ -38,3 +38,5 @@ df = spark.createDataFrame(
     .load()
     .show()
 )
+
+spark.stop()

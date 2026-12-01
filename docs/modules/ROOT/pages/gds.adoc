@@ -50,6 +50,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .option("gds.configuration.relationshipProperties", "weight")
   .load()
   .show(false)
+spark.stop()
 ----
 =====
 
@@ -67,6 +68,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .load()
   .show(truncate=False)
 )
+spark.stop()
 ----
 =====
 ====
@@ -96,6 +98,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .option("gds.configuration.concurrency", "2")
   .load()
   .show(false)
+spark.stop()
 ----
 =====
 
@@ -111,6 +114,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .load()
   .show(truncate=False)
 )
+spark.stop()
 ----
 =====
 ====
@@ -141,6 +145,7 @@ val pr_df = spark.read.format("org.neo4j.spark.DataSource")
   .load()
 
 pr_df.show(false)
+spark.stop()
 ----
 =====
 
@@ -158,6 +163,7 @@ pr_df = (
 )
 
 pr_df.show(truncate=False)
+spark.stop()
 ----
 =====
 ====
@@ -196,6 +202,7 @@ As you can see, we have now only the two columns `nodeId` and `score`, let's see
     # we join `nodes_df` with `pr_df` created in the step before
     new_df = nodes_df.join(pr_df, nodes_df.col("<id>").equalTo(pr_df.col("nodeId")))
     new_df.show(truncate=False)
+    spark.stop()
 ----
 
 which will show a result like this:
@@ -279,6 +286,7 @@ So the final Spark job will result as it follows:
       .option("gds.configuration.relationshipProperties", "weight") \
       .load() \
       .show(truncate=False)
+    spark.stop()
 ----
 
 
@@ -316,6 +324,7 @@ df = spark.read.format("org.neo4j.spark.DataSource") \
     .option("query", query) \
     .option("partitions", "1") \
     .load()
+spark.stop()
 ----
 
 [TIP]
@@ -349,6 +358,7 @@ df = spark.read.format("org.neo4j.spark.DataSource") \
     .load()
 
 df.show()
+spark.stop()
 ----
 
 [NOTE]

@@ -21,6 +21,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .option("query", query)
   .load()
   .show()
+spark.stop()
 ----
 
 .Result
@@ -98,6 +99,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .option("query", query)
   .load()
   .show()
+spark.stop()
 ----
 
 .Result
@@ -138,6 +140,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .option("query", query)
   .load()
   .show()
+spark.stop()
 ----
 =====
 
@@ -157,6 +160,7 @@ val commentDf = spark.read.format("org.neo4j.spark.DataSource")
 
 // Pushdown optimizations filter data at the source (Neo4j) to minimize data transfer
 val resultDf = commentDf.join(filterDf, col("filterId") === filterDf("id"))
+spark.stop()
 ----
 =====
 ====

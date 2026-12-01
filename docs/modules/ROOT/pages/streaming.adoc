@@ -84,6 +84,7 @@ query = df.writeStream \
     .option("labels", "Person") \
     .option("node.keys", "value") \
     .start()
+spark.stop()
 ----
 
 As said, you can use any writing strategy: xref:writing.adoc#example-labels[Node], xref:writing.adoc#example-relationship[Relationship], or xref:writing.adoc#example-query[Query].
@@ -123,6 +124,7 @@ df = spark.readStream \
     .option("streaming.property.name", "timestamp") \
     .option("streaming.from", "NOW") \
     .load()
+spark.stop()
 ----
 
 [source,python]
@@ -212,6 +214,7 @@ df = spark.readStream \
     .option("streaming.query.offset", \
         "MATCH (p:Test3_Person) RETURN max(p.timestamp)") \
     .load()
+spark.stop()
 ----
 
 As you can see, the `streaming.from` and `streaming.property.name` must be specified anyway, but you need to take care of the `WHERE` clause by yourself.

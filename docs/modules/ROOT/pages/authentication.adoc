@@ -47,6 +47,7 @@ val df = spark.read
   .option("authentication.basic.password", "neo4jpassword")
   .option("labels", "Person")
   .load()
+spark.stop()
 ----
 =====
 [.include-with-Python]
@@ -63,6 +64,7 @@ df = (
   .option("labels", "Person")
   .load()
 )
+spark.stop()
 ----
 =====
 ====
@@ -97,6 +99,7 @@ val df = spark.read
   .option("authentication.oidc.scope", "openid")
   .option("labels", "Person")
   .load()
+spark.stop()
 ----
 =====
 [.include-with-Python]
@@ -115,6 +118,7 @@ df = (
   .option("labels", "Person")
   .load()
 )
+spark.stop()
 ----
 =====
 ====
@@ -563,6 +567,7 @@ val df = spark.read
   .option("encryption.client.key.path", "/etc/neo4j-certs/client.key")
   .option("labels", "Person")
   .load()
+spark.stop()
 ----
 =====
 [.include-with-Python]
@@ -581,6 +586,7 @@ df = (
   .option("labels", "Person")
   .load()
 )
+spark.stop()
 ----
 =====
 ====
