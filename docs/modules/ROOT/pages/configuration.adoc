@@ -12,14 +12,17 @@ import org.apache.spark.sql.{SaveMode, SparkSession}
 
 val spark = SparkSession.builder().getOrCreate()
 
-val df = spark.read.format("org.neo4j.spark.DataSource")
-        .option("url", "neo4j://localhost:7687")
-        .option("authentication.type", "basic")
-        .option("authentication.basic.username", "myuser")
-        .option("authentication.basic.password", "neo4jpassword")
-        .option("labels", "Person")
-        .load()
-spark.stop()
+try {
+  val df = spark.read.format("org.neo4j.spark.DataSource")
+          .option("url", "neo4j://localhost:7687")
+          .option("authentication.type", "basic")
+          .option("authentication.basic.username", "myuser")
+          .option("authentication.basic.password", "neo4jpassword")
+          .option("labels", "Person")
+          .load()
+} finally {
+  spark.stop()
+}
 ----
 
 Alternatively, you can specify a global configuration in the Spark Session to avoid retyping connection options every time.
@@ -39,14 +42,17 @@ val spark = SparkSession.builder()
     .config("neo4j.authentication.basic.password", "neo4jpassword")
     .getOrCreate()
 
-val dfPerson = spark.read.format("org.neo4j.spark.DataSource")
-        .option("labels", "Person")
-        .load()
+try {
+  val dfPerson = spark.read.format("org.neo4j.spark.DataSource")
+          .option("labels", "Person")
+          .load()
 
-val dfProduct = spark.read.format("org.neo4j.spark.DataSource")
-        .option("labels", "Product")
-        .load()
-spark.stop()
+  val dfProduct = spark.read.format("org.neo4j.spark.DataSource")
+          .option("labels", "Product")
+          .load()
+} finally {
+  spark.stop()
+}
 ----
 [#custom-auth-supplier, role=label--new-5.3.9]
 == Custom authentication supplier
@@ -273,17 +279,20 @@ import org.apache.spark.sql.{SaveMode, SparkSession}
 
 val spark = SparkSession.builder().getOrCreate()
 
-val df = spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://first.host.com:7687")
-  .option("labels", "Person")
-  .load()
+try {
+  val df = spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://first.host.com:7687")
+    .option("labels", "Person")
+    .load()
 
-df.write.format("org.neo4j.spark.DataSource")
-  .mode(SaveMode.Append)
-  .option("url", "neo4j://second.host.com:7687")
-  .option("labels", "Person")
-  .save()
-spark.stop()
+  df.write.format("org.neo4j.spark.DataSource")
+    .mode(SaveMode.Append)
+    .option("url", "neo4j://second.host.com:7687")
+    .option("labels", "Person")
+    .save()
+} finally {
+  spark.stop()
+}
 ----
 
 Another case to use multiple connections is when you want to merge two datasources.
@@ -295,16 +304,19 @@ import org.apache.spark.sql.{SaveMode, SparkSession}
 
 val spark = SparkSession.builder().getOrCreate()
 
-val dfOne = spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://first.host.com:7687")
-  .option("labels", "Person")
-  .load()
+try {
+  val dfOne = spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://first.host.com:7687")
+    .option("labels", "Person")
+    .load()
 
-val dfTwo = spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://second.host.com:7687")
-  .option("labels", "Person")
-  .load()
+  val dfTwo = spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://second.host.com:7687")
+    .option("labels", "Person")
+    .load()
 
-val dfJoin = dfOne.join(dfTwo, dfOne("name") === dfTwo("name"))
-spark.stop()
+  val dfJoin = dfOne.join(dfTwo, dfOne("name") === dfTwo("name"))
+} finally {
+  spark.stop()
+}
 ----
