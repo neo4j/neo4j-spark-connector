@@ -34,6 +34,7 @@ write_query = "CREATE (n:Person {fullName: event.name + ' ' + event.surname})"
     .mode("Overwrite")
     .save()
 )
+spark.stop()
 # end::code-write[]
 
 # tag::code-read[]
@@ -49,6 +50,7 @@ df = (
 )
 
 df.show()
+spark.stop()
 # end::code-read[]
 
 # tag::check[]

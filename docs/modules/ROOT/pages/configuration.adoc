@@ -19,6 +19,7 @@ val df = spark.read.format("org.neo4j.spark.DataSource")
         .option("authentication.basic.password", "neo4jpassword")
         .option("labels", "Person")
         .load()
+spark.stop()
 ----
 
 Alternatively, you can specify a global configuration in the Spark Session to avoid retyping connection options every time.
@@ -45,6 +46,7 @@ val dfPerson = spark.read.format("org.neo4j.spark.DataSource")
 val dfProduct = spark.read.format("org.neo4j.spark.DataSource")
         .option("labels", "Product")
         .load()
+spark.stop()
 ----
 [#custom-auth-supplier, role=label--new-5.3.9]
 == Custom authentication supplier
@@ -117,6 +119,7 @@ val df = spark.read
   .option("authentication.keycloak.clientSecret", s"$KEYCLOAK_CLIENT_SECRET")
   .option("query", "MATCH (n:Person) WITH n LIMIT 2 RETURN id(n) as id, n.age as age")
   .load()
+spark.stop()
 ----
 
 == Neo4j driver options
@@ -280,6 +283,7 @@ df.write.format("org.neo4j.spark.DataSource")
   .option("url", "neo4j://second.host.com:7687")
   .option("labels", "Person")
   .save()
+spark.stop()
 ----
 
 Another case to use multiple connections is when you want to merge two datasources.
@@ -302,4 +306,5 @@ val dfTwo = spark.read.format("org.neo4j.spark.DataSource")
   .load()
 
 val dfJoin = dfOne.join(dfTwo, dfOne("name") === dfTwo("name"))
+spark.stop()
 ----

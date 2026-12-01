@@ -31,3 +31,5 @@ ds = (
 )
 
 ds.show()
+
+spark.stop()
