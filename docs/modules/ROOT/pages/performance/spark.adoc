@@ -24,6 +24,7 @@ val df = (spark.read.format("org.neo4j.spark.DataSource")
   .load())
 
 df.where("name = 'John Doe'").where("age = 32").show()
+spark.stop()
 ----
 The conditions are automatically joined with an `AND` operator.
 
@@ -72,6 +73,7 @@ val df = spark.sql(
     |GROUP BY `source.fullName`""".stripMargin)
 
 df.show()
+spark.stop()
 ----
 The `MAX` and `MIN` operators are applied directly on Neo4j.
 
@@ -113,6 +115,7 @@ val df = (spark.read
 
 
 df.show()
+spark.stop()
 ----
 
 The `limit` value will be pushed down to Neo4j.
@@ -157,6 +160,7 @@ val df = (spark.read
 
 
 df.show()
+spark.stop()
 ----
 
 The `limit` value will be pushed down to Neo4j.
@@ -181,6 +185,7 @@ val df = (spark.read.format("org.neo4j.spark.DataSource")
         .option("labels", "Person")
         .option("partitions", "5")
         .load())
+spark.stop()
 ----
 
 This means that if the total count of the nodes with label `Person` into Neo4j is 100 we are creating 5

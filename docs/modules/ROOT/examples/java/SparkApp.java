@@ -33,5 +33,7 @@ public class SparkApp {
             .load();
 
         ds.show();
+
+        spark.stop();
     }
 }

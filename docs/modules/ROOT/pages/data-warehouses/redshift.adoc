@@ -47,6 +47,7 @@ redshiftDF.write
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Person:Customer")
   .save()
+spark.stop()
 ----
 =====
 [.include-with-python]
@@ -70,6 +71,7 @@ redshiftDF = (spark.read
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Person:Customer")
   .save())
+spark.stop()
 ----
 =====
 ====
@@ -101,6 +103,7 @@ redshiftDF.write
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Person:Customer")
   .save()
+spark.stop()
 ----
 =====
 [.include-with-python]
@@ -124,6 +127,7 @@ redshiftDF = (spark.read
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Person:Customer")
   .save())
+spark.stop()
 ----
 =====
 ====
@@ -156,6 +160,7 @@ neo4jDF.write
   .option("tempdir", "s3a://<your-bucket>/<your-directory-path>")
   .mode("error")
   .save()
+spark.stop()
 ----
 =====
 [.include-with-python]
@@ -178,6 +183,7 @@ neo4jDF = (spark.read.format("org.neo4j.spark.DataSource")
   .option("tempdir", "s3a://<your-bucket>/<your-directory-path>")
   .mode("error")
   .save())
+spark.stop()
 ----
 =====
 ====
@@ -208,6 +214,7 @@ neo4jDF.write
   .option("tempdir", "s3a://<your-bucket>/<your-directory-path>")
   .mode("error")
   .save()
+spark.stop()
 ----
 =====
 [.include-with-python]
@@ -230,6 +237,7 @@ neo4jDF = (spark.read.format("org.neo4j.spark.DataSource")
   .option("tempdir", "s3a://<your-bucket>/<your-directory-path>")
   .mode("error")
   .save())
+spark.stop()
 ----
 =====
 ====
