@@ -38,7 +38,7 @@
         <caniuse.version>1.4.2</caniuse.version>
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-lang3.version>3.22.0</commons-lang3.version>
-        <connectors-commons.version>1.0.0</connectors-commons.version>
+        <connectors-commons.version>1.0.1</connectors-commons.version>
         <cypherdsl.version>2025.4.0</cypherdsl.version>
         <jboss-logging.version>3.6.3.Final</jboss-logging.version>
         <log4j.version>2.26.1</log4j.version>
