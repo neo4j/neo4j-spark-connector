@@ -27,6 +27,32 @@ See xref:write/schema-optimization.adoc[] for details.
 [#reading]
 == Reading
 
+[#composite-databases]
+=== Composite database reads are not supported in connector 6.x
+
+Connector 6.x rejects custom queries containing `USE`, including queries where `USE` is inside a `CALL` subquery.
+
+*Workaround*: query each constituent database separately by setting the `database` option, then combine the resulting DataFrames in Spark.
+
+Connector 5.x supports composite database reads when you connect to the composite database with the `database` option and wrap `USE` in a `CALL` subquery:
+
+[source, scala]
+----
+spark.read.format("org.neo4j.spark.DataSource")
+  .option("database", "compositedb")
+  .option(
+    "query",
+    """CALL {
+      |  USE compositedb.fabricdb
+      |  MATCH (n)
+      |  RETURN n.name AS name
+      |}
+      |RETURN name
+      |""".stripMargin
+  )
+  .load()
+----
+
 [#mixed-types]
 === Cast errors when a property has different types across nodes
 
