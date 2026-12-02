@@ -36,6 +36,7 @@ class Neo4jIngestionAPITest {
                         .config("spark.ui.enabled", "false")
                         .getOrCreate();
                 var specFile = getClass().getResourceAsStream("/specs/fruteria.yaml")) {
+
             Set<SparkSource> sources = Set.of(
                     new SparkSource("customer", spark.emptyDataFrame()),
                     new SparkSource("invoice", spark.emptyDataFrame()),
@@ -44,9 +45,9 @@ class Neo4jIngestionAPITest {
                     new SparkSource("ordered", spark.emptyDataFrame()),
                     new SparkSource("has", spark.emptyDataFrame()),
                     new SparkSource("typed", spark.emptyDataFrame()));
-            var spec = new String(specFile.readAllBytes(), StandardCharsets.UTF_8);
 
-            var plan = Neo4jIngestionAPI.plan(spark, sources, spec, Map.of());
+            var spec = new String(specFile.readAllBytes(), StandardCharsets.UTF_8);
+            var plan = Neo4jIngestionAPI.plan(spark, sources, spec, Map.of("url", "localhost", "workers", "1"));
 
             assertThat(plan).isNotNull();
         }

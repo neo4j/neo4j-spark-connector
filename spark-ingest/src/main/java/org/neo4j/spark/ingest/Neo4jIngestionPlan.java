@@ -49,7 +49,7 @@ public class Neo4jIngestionPlan {
 
         Objects.requireNonNull(
                 configuration.get("url"), "Must specify 'url' targeting a Neo4j instance in your config");
-        Objects.requireNonNull(configuration.get("workers"), "Must specify 'workers' (int) in your config");
+        Objects.requireNonNull(configuration.get("workers"), "Must specify 'workers' in your config");
         this.workers = Integer.parseInt(configuration.get("workers"));
     }
 
