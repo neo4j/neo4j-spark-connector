@@ -56,7 +56,7 @@
         <neo4j.experimental>false</neo4j.experimental>
         <neo4j.version>4.4.20</neo4j.version>
         <netty-bom.version>4.2.15.Final</netty-bom.version>
-        <scala-maven-plugin.version>4.10.0</scala-maven-plugin.version>
+        <scala-maven-plugin.version>4.10.1</scala-maven-plugin.version>
         <scala.version>2.13.18</scala.version>
         <test.jvm.args>
             -XX:+IgnoreUnrecognizedVMOptions
