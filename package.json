@@ -1,9 +1,9 @@
 {
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
-    "@commitlint/lint": "^21.2.4",
-    "@commitlint/load": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/lint": "^21.3.0",
+    "@commitlint/load": "^21.3.0",
     "danger": "^14.1.0",
     "husky": "^9.1.7",
     "undici": "^7.30.2"
