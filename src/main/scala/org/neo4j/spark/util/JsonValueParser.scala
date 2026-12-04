@@ -16,6 +16,7 @@
  */
 package org.neo4j.spark.util
 
+import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import com.google.gson.stream.JsonWriter
@@ -29,14 +30,20 @@ import java.io.StringWriter
  *
  * Integers become the smallest fitting `Integer`, `Long` or `BigInteger`, other numbers become `Double`.
  *
- * Gson's lenient mode is never used: it accepts comments and unquoted strings, turning `abc#123` into `abc`.
+ * The reader runs in Gson's `Strictness.STRICT` mode (RFC 8259): comments, unquoted strings, non-lowercase
+ * literals like `TRUE` or `Null`, unescaped control characters in strings and other non-standard syntax are
+ * all rejected, so such input is returned unchanged.
  */
 object JsonValueParser {
 
   /** Parses `raw` as JSON. Single-quoted strings are accepted in addition to double-quoted ones. */
   def parse(raw: String): Any = parseOrRaw(raw)(normalizeSingleQuotes(raw))(readValue)
 
-  /** Parses `raw` as JSON, returning arrays and objects as compact JSON text. */
+  /**
+   * Parses `raw` as JSON, returning arrays and objects as compact JSON text.
+   * Like Jackson before, an object keeps only the last value for a duplicate key,
+   * at the key's first position.
+   */
   def parsePrimitive(raw: String): Any = parseOrRaw(raw)(raw) { reader =>
     reader.peek() match {
       case JsonToken.BEGIN_ARRAY | JsonToken.BEGIN_OBJECT =>
@@ -51,6 +58,7 @@ object JsonValueParser {
   private def parseOrRaw(raw: String)(json: String)(read: JsonReader => Any): Any =
     try {
       val reader = new JsonReader(new StringReader(json))
+      reader.setStrictness(Strictness.STRICT)
       val value = read(reader)
       if (reader.peek() != JsonToken.END_DOCUMENT) raw else value
     } catch {
@@ -105,12 +113,20 @@ object JsonValueParser {
       writer.endArray()
     case JsonToken.BEGIN_OBJECT =>
       reader.beginObject()
-      writer.beginObject()
+      // buffer the entries so a duplicate key keeps only its last value, like Jackson did
+      val entries = new java.util.LinkedHashMap[String, String]()
       while (reader.hasNext) {
-        writer.name(reader.nextName())
-        copyValue(reader, writer)
+        val name = reader.nextName()
+        val out = new StringWriter()
+        copyValue(reader, new JsonWriter(out))
+        entries.put(name, out.toString)
       }
       reader.endObject()
+      writer.beginObject()
+      entries.forEach((name, json) => {
+        writer.name(name)
+        writer.jsonValue(json)
+      })
       writer.endObject()
     case token => throw new IllegalStateException(s"Unexpected $token $reader")
   }

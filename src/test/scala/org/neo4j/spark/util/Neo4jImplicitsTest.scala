@@ -25,6 +25,7 @@ import org.apache.spark.sql.types.DataTypes
 import org.apache.spark.sql.types.StructField
 import org.apache.spark.sql.types.StructType
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Assertions._
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -447,6 +448,39 @@ class Neo4jImplicitsTest {
         assertThat(result.get("empty")).isEqualTo("")
         assertThat(result.get("trailing")).isEqualTo("1 2")
         assertThat(result.get("comment")).isEqualTo("abc#123")
+      }
+    }
+
+    @Test
+    def merges_options_that_share_a_nested_prefix(): Unit = {
+      val properties = "gds.nodeProjection.Person.properties" -> "foo,bar"
+      val label = "gds.nodeProjection.Person.label" -> "Person"
+
+      Seq(Map(properties, label), Map(label, properties)).foreach { map =>
+        assertThat(toScala(map.toNestedPrimitiveDeserializedJsonJavaMap)).isEqualTo(Map(
+          "gds" -> Map(
+            "nodeProjection" -> Map(
+              "Person" -> Map(
+                "properties" -> "foo,bar",
+                "label" -> "Person"
+              )
+            )
+          )
+        ))
+      }
+    }
+
+    @Test
+    def fails_clearly_when_an_option_is_both_a_plain_value_and_a_nested_map(): Unit = {
+      Seq(
+        Map("gds.configuration" -> "foo", "gds.configuration.number" -> "1"),
+        Map("gds.configuration.number" -> "1", "gds.configuration" -> "foo"),
+        Map("gds" -> "foo", "gds.graphName" -> "cora"), // used to throw ClassCastException
+        Map("gds.graphName" -> "cora", "gds" -> "foo")
+      ).foreach { map =>
+        assertThatThrownBy(() => map.toNestedDeserializedJavaMap)
+          .isInstanceOf(classOf[IllegalArgumentException])
+          .hasMessageContaining("Conflicting options")
       }
     }
 

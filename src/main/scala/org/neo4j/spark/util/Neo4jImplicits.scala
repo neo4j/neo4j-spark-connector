@@ -425,23 +425,37 @@ object Neo4jImplicits {
         val rawKey = keyValuePair._1
         val keyParts = rawKey.split("\\.")
         val rawValue = keyValuePair._2
-        if (keyParts.size == 1) {
-          result.put(rawKey, parseValue(rawValue))
+        val value: Any = if (keyParts.size == 1) {
+          parseValue(rawValue)
         } else {
-          val firstKeyElement = keyParts.head
           val keyTail = keyParts.drop(1).mkString(".")
-          val nestedValue = nestAndDeserializeMap(Map(keyTail -> rawValue), parseValue)
-          if (result.containsKey(firstKeyElement)) {
-            val value = result.get(firstKeyElement).asInstanceOf[java.util.Map[String, Any]]
-            value.putAll(nestedValue)
-            result.put(firstKeyElement, value)
-          } else {
-            result.put(firstKeyElement, nestedValue)
-          }
+          nestAndDeserializeMap(Map(keyTail -> rawValue), parseValue)
         }
+        mergeValue(result, keyParts.head, value)
       })
       result
     }
+
+    /** Merges `value` into `target` under `key`, combining nested maps recursively. */
+    private def mergeValue(target: java.util.Map[String, Any], key: String, value: Any): Unit = {
+      (target.get(key), value) match {
+        case (existingMap: java.util.Map[_, _], newMap: java.util.Map[_, _]) =>
+          mergeMaps(
+            existingMap.asInstanceOf[java.util.Map[String, Any]],
+            newMap.asInstanceOf[java.util.Map[String, Any]]
+          )
+        case (_: java.util.Map[_, _], _) | (_, _: java.util.Map[_, _]) if target.containsKey(key) =>
+          throw new IllegalArgumentException(
+            s"Conflicting options: '$key' is set both as a plain value and as a nested map"
+          )
+        case _ =>
+          target.put(key, value)
+      }
+    }
+
+    /** Adds every entry of `source` to `target`, merging nested maps recursively. */
+    private def mergeMaps(target: java.util.Map[String, Any], source: java.util.Map[String, Any]): Unit =
+      source.forEach((key, value) => mergeValue(target, key, value))
   }
 
   implicit class ValueImplicits(value: Value) {

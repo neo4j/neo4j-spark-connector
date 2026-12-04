@@ -51,11 +51,27 @@ class JsonValueParserTest {
 
   @Test
   def does_not_accept_non_standard_json(): Unit = {
-    Seq("abc#123", "foo // comment", "NaN", "Infinity", "{a: 1}", "[1,,2]", """{"a"=1}""", "1 2", "01")
-      .foreach { raw =>
-        assertThat(JsonValueParser.parse(raw)).isEqualTo(raw)
-        assertThat(JsonValueParser.parsePrimitive(raw)).isEqualTo(raw)
-      }
+    Seq(
+      "abc#123",
+      "foo // comment",
+      "NaN",
+      "Infinity",
+      "{a: 1}",
+      "[1,,2]",
+      """{"a"=1}""",
+      "1 2",
+      "01",
+      "TRUE",
+      "True",
+      "False",
+      "NULL",
+      "Null", // literals must be lowercase
+      "\"line1\nline2\"",
+      "\"tab\there\"" // unescaped control characters
+    ).foreach { raw =>
+      assertThat(JsonValueParser.parse(raw)).isEqualTo(raw)
+      assertThat(JsonValueParser.parsePrimitive(raw)).isEqualTo(raw)
+    }
   }
 
   @Test
@@ -94,5 +110,12 @@ class JsonValueParserTest {
   def primitive_parsing_does_not_accept_single_quotes(): Unit = {
     assertThat(JsonValueParser.parsePrimitive("['a', 1]")).isEqualTo("['a', 1]")
     assertThat(JsonValueParser.parsePrimitive("'foo'")).isEqualTo("'foo'")
+  }
+
+  @Test
+  def keeps_only_the_last_value_for_duplicate_keys(): Unit = {
+    assertThat(JsonValueParser.parsePrimitive("""{"a": 1, "a": 2}""")).isEqualTo("""{"a":2}""")
+    assertThat(JsonValueParser.parsePrimitive("""{"a": 1, "b": 2, "a": 3}""")).isEqualTo("""{"a":3,"b":2}""")
+    assertThat(JsonValueParser.parsePrimitive("""[{"x": 1, "x": 2}]""")).isEqualTo("""[{"x":2}]""")
   }
 }
