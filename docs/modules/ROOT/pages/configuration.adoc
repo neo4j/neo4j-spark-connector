@@ -13,19 +13,20 @@ For example, you can read data from a database and write it to another database 
 [source,scala]
 ----
 import org.apache.spark.sql.{SaveMode, SparkSession}
+import scala.util.Using
 
-val spark = SparkSession.builder().getOrCreate()
+Using.resource(SparkSession.builder().getOrCreate()) { spark =>
+  val df = spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://first.host.com:7687")
+    .option("labels", "Person")
+    .load()
 
-val df = spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://first.host.com:7687")
-  .option("labels", "Person")
-  .load()
-
-df.write.format("org.neo4j.spark.DataSource")
-  .mode(SaveMode.Append)
-  .option("url", "neo4j://second.host.com:7687")
-  .option("labels", "Person")
-  .save()
+  df.write.format("org.neo4j.spark.DataSource")
+    .mode(SaveMode.Append)
+    .option("url", "neo4j://second.host.com:7687")
+    .option("labels", "Person")
+    .save()
+}
 ----
 
 Another case to use multiple connections is when you want to merge two data sources.
@@ -34,20 +35,21 @@ Another case to use multiple connections is when you want to merge two data sour
 [source,scala]
 ----
 import org.apache.spark.sql.{SaveMode, SparkSession}
+import scala.util.Using
 
-val spark = SparkSession.builder().getOrCreate()
+Using.resource(SparkSession.builder().getOrCreate()) { spark =>
+  val dfOne = spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://first.host.com:7687")
+    .option("labels", "Person")
+    .load()
 
-val dfOne = spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://first.host.com:7687")
-  .option("labels", "Person")
-  .load()
+  val dfTwo = spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://second.host.com:7687")
+    .option("labels", "Person")
+    .load()
 
-val dfTwo = spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://second.host.com:7687")
-  .option("labels", "Person")
-  .load()
-
-val dfJoin = dfOne.join(dfTwo, dfOne("name") === dfTwo("name"))
+  val dfJoin = dfOne.join(dfTwo, dfOne("name") === dfTwo("name"))
+}
 ----
 
 
@@ -66,16 +68,17 @@ When using the connector, you can set any valid Neo4j driver option using the `o
 [source,scala]
 ----
 import org.apache.spark.sql.{SaveMode, SparkSession}
+import scala.util.Using
 
-val spark = SparkSession.builder().getOrCreate()
-
-val df = spark.read.format("org.neo4j.spark.DataSource")
-        .option("url", "neo4j://localhost:7687")
-        .option("authentication.type", "basic")
-        .option("authentication.basic.username", "myuser")
-        .option("authentication.basic.password", "neo4jpassword")
-        .option("labels", "Person")
-        .load()
+Using.resource(SparkSession.builder().getOrCreate()) { spark =>
+  val df = spark.read.format("org.neo4j.spark.DataSource")
+          .option("url", "neo4j://localhost:7687")
+          .option("authentication.type", "basic")
+          .option("authentication.basic.username", "myuser")
+          .option("authentication.basic.password", "neo4jpassword")
+          .option("labels", "Person")
+          .load()
+}
 ----
 
 Alternatively, you can specify a global configuration in the Spark Session to avoid retyping connection options every time.
@@ -87,21 +90,22 @@ Here is a full example:
 [source,scala]
 ----
 import org.apache.spark.sql.{SaveMode, SparkSession}
+import scala.util.Using
 
-val spark = SparkSession.builder()
+Using.resource(SparkSession.builder()
     .config("neo4j.url", "neo4j://localhost:7687")
     .config("neo4j.authentication.type", "basic")
     .config("neo4j.authentication.basic.username", "myuser")
     .config("neo4j.authentication.basic.password", "neo4jpassword")
-    .getOrCreate()
+    .getOrCreate()) { spark =>
+  val dfPerson = spark.read.format("org.neo4j.spark.DataSource")
+          .option("labels", "Person")
+          .load()
 
-val dfPerson = spark.read.format("org.neo4j.spark.DataSource")
-        .option("labels", "Person")
-        .load()
-
-val dfProduct = spark.read.format("org.neo4j.spark.DataSource")
-        .option("labels", "Product")
-        .load()
+  val dfProduct = spark.read.format("org.neo4j.spark.DataSource")
+          .option("labels", "Product")
+          .load()
+}
 ----
 
 The following table captures the most common configuration settings to use with the Neo4j driver.  For full
