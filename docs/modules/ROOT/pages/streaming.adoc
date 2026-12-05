@@ -66,24 +66,23 @@ the xref:read/define-schema.adoc#custom-schema[user defined schema], or the batc
 ----
 from pyspark.sql import SparkSession
 
-spark = SparkSession \
+with SparkSession \
     .builder() \
     .master('local[*]') \
-    .getOrCreate()
+    .getOrCreate() as spark:
+    df = spark.readStream \
+        .format("kafka") \
+        .option("subscribe", "PeopleTopic") \
+        .load()
 
-df = spark.readStream \
-    .format("kafka") \
-    .option("subscribe", "PeopleTopic") \
-    .load()
-
-query = df.writeStream \
-    .format("org.neo4j.spark.DataSource") \
-    .option("url", "neo4j://localhost:7687") \
-    .option("save.mode", "Append") \
-    .option("checkpointLocation", "/tmp/checkpoint/myCheckPoint") \
-    .option("labels", "Person") \
-    .option("node.keys", "value") \
-    .start()
+    query = df.writeStream \
+        .format("org.neo4j.spark.DataSource") \
+        .option("url", "neo4j://localhost:7687") \
+        .option("save.mode", "Append") \
+        .option("checkpointLocation", "/tmp/checkpoint/myCheckPoint") \
+        .option("labels", "Person") \
+        .option("node.keys", "value") \
+        .start()
 ----
 
 As said, you can use any writing strategy: xref:writing.adoc#example-labels[Node], xref:writing.adoc#example-relationship[Relationship], or xref:writing.adoc#example-query[Query].
@@ -111,18 +110,17 @@ Let's see the code first and then analyze all the options.
 ----
 from pyspark.sql import SparkSession
 
-spark = SparkSession \
+with SparkSession \
     .builder() \
     .master('local[*]') \
-    .getOrCreate()
-
-df = spark.readStream \
-    .format("org.neo4j.spark.DataSource") \
-    .option("url", "neo4j://localhost:7687") \
-    .option("labels", "Person") \
-    .option("streaming.property.name", "timestamp") \
-    .option("streaming.from", "NOW") \
-    .load()
+    .getOrCreate() as spark:
+    df = spark.readStream \
+        .format("org.neo4j.spark.DataSource") \
+        .option("url", "neo4j://localhost:7687") \
+        .option("labels", "Person") \
+        .option("streaming.property.name", "timestamp") \
+        .option("streaming.from", "NOW") \
+        .load()
 ----
 
 [source,python]
@@ -139,6 +137,7 @@ query = stream.writeStream \
 spark \
   .sql("select * from testReadStream order by timestamp") \
   .show()
+spark.stop()
 ----
 
 === Streaming property
@@ -181,23 +180,22 @@ Let's look at the example and then explain what's happening.
 ----
 from pyspark.sql import SparkSession
 
-spark = SparkSession \
+with SparkSession \
     .builder() \
     .master('local[*]') \
-    .getOrCreate()
-
-df = spark.readStream \
-    .format("org.neo4j.spark.DataSource") \
-    .option("url", "neo4j://localhost:7687") \
-    .option("streaming.from", "NOW") \
-    .option("streaming.property.name", "timestamp") \
-    .option("query", \
-        """MATCH (p:Test3_Person)
-           WHERE p.timestamp > $stream.from AND p.timestamp <= $stream.to
-           RETURN p.age AS age, p.timestamp AS timestamp""") \
-    .option("streaming.query.offset", \
-        "MATCH (p:Test3_Person) RETURN max(p.timestamp)") \
-    .load()
+    .getOrCreate() as spark:
+    df = spark.readStream \
+        .format("org.neo4j.spark.DataSource") \
+        .option("url", "neo4j://localhost:7687") \
+        .option("streaming.from", "NOW") \
+        .option("streaming.property.name", "timestamp") \
+        .option("query", \
+            """MATCH (p:Test3_Person)
+               WHERE p.timestamp > $stream.from AND p.timestamp <= $stream.to
+               RETURN p.age AS age, p.timestamp AS timestamp""") \
+        .option("streaming.query.offset", \
+            "MATCH (p:Test3_Person) RETURN max(p.timestamp)") \
+        .load()
 ----
 
 As you can see, the `streaming.from` and `streaming.property.name` must be specified anyway, but you need to take care of the `WHERE` clause by yourself.
