@@ -100,12 +100,11 @@ public class Neo4jIngestionPlan {
         // connector require a write query, but this will not write anything because `event` is empty list
         var emptyData = applyConfigurationOptions(
                 spark.createDataFrame(Collections.emptyList(), studSchema).write());
-        var studDf = emptyData.format(FORMAT).mode(SaveMode.Append).option("query", "CREATE (x:X {name: event.stud})");
-        var i = 1;
 
-        for (var statement : statements) {
-            studDf.option("script." + i, statement);
-            i++;
+        var studDf = emptyData.format(FORMAT).mode(SaveMode.Append).option("query", "CREATE (x:X {name: event.stud})");
+
+        for (int i = 0; i < statements.size(); i++) {
+            studDf.option("script." + i, statements.get(i));
         }
 
         studDf.save(); // write 0 data but apply scripts schema
