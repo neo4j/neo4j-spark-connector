@@ -108,6 +108,8 @@ class Neo4JIngestionPlanTest {
         assertThat(countRelType("OF_TYPE")).isEqualTo(100);
 
         assertThat(countSumOfAmount()).isEqualTo(30099);
+
+        assertThat(countSchemas()).isGreaterThan(2L + 10L);
     }
 
     private long countNodeOfLabel(String label) {
@@ -135,6 +137,22 @@ class Neo4JIngestionPlanTest {
                             .single()
                             .get("totalGoods")
                             .asLong());
+        }
+    }
+
+    private long countSchemas() {
+        try (var session = driver.session()) {
+            var constraints = session.executeRead(tx -> tx.run("SHOW CONSTRAINTS YIELD id RETURN count(id) AS count")
+                    .single()
+                    .get("count")
+                    .asLong());
+
+            var indexes = session.executeRead(tx -> tx.run("SHOW INDEXES YIELD id RETURN count(id) AS count")
+                    .single()
+                    .get("count")
+                    .asLong());
+
+            return constraints + indexes;
         }
     }
 

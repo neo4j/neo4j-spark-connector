@@ -16,6 +16,7 @@
  */
 package org.neo4j.spark.ingest;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -23,10 +24,18 @@ import org.apache.spark.sql.Column;
 import org.apache.spark.sql.DataFrameWriter;
 import org.apache.spark.sql.Dataset;
 import org.apache.spark.sql.Row;
+import org.apache.spark.sql.SaveMode;
 import org.apache.spark.sql.SparkSession;
 import org.apache.spark.sql.functions;
+import org.apache.spark.sql.types.DataTypes;
+import org.apache.spark.sql.types.StructField;
 import org.neo4j.importer.v1.ImportSpecification;
-import org.neo4j.importer.v1.pipeline.*;
+import org.neo4j.importer.v1.cypher.CypherStatements;
+import org.neo4j.importer.v1.pipeline.ImportExecutionPlan;
+import org.neo4j.importer.v1.pipeline.ImportPipeline;
+import org.neo4j.importer.v1.pipeline.NodeTargetStep;
+import org.neo4j.importer.v1.pipeline.RelationshipTargetStep;
+import org.neo4j.importer.v1.pipeline.SourceStep;
 import org.neo4j.importer.v1.targets.PropertyMapping;
 import org.neo4j.spark.ingest.planner.DiagonalPartitionPlanner;
 import org.neo4j.spark.ingest.planner.PartitionPlanner;
@@ -62,6 +71,8 @@ public class Neo4jIngestionPlan {
     }
 
     private void ingest(boolean isDisjoint, ImportExecutionPlan importExecutionPlan) {
+        writeSchema();
+
         for (var importStepGroup : importExecutionPlan.getGroups()) {
             for (var importStepStage : importStepGroup.getStages()) {
                 for (var importStep : importStepStage.getSteps()) {
@@ -77,6 +88,27 @@ public class Neo4jIngestionPlan {
                 }
             }
         }
+    }
+
+    private void writeSchema() {
+        var statements = CypherStatements.generateSchema(spec);
+
+        // we can avoid any schema inference in the spark connector by providing a stud schema
+        var studSchema = DataTypes.createStructType(
+                new StructField[] {DataTypes.createStructField("stud", DataTypes.StringType, true)});
+
+        // connector require a write query, but this will not write anything because `event` is empty list
+        var emptyData = applyConfigurationOptions(
+                spark.createDataFrame(Collections.emptyList(), studSchema).write());
+        var studDf = emptyData.format(FORMAT).mode(SaveMode.Append).option("query", "CREATE (x:X {name: event.stud})");
+        var i = 1;
+
+        for (var statement : statements) {
+            studDf.option("script." + i, statement);
+            i++;
+        }
+
+        studDf.save(); // write 0 data but apply scripts schema
     }
 
     private void indexSource(SourceStep sourceStep) {

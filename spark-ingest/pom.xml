@@ -12,6 +12,7 @@
     <name>neo4j-connector-for-spark-ingest-${spark.version}</name>
     <description>Ingestion API as a companion to the Neo4j Connector for Apache Spark ${spark.version}</description>
     <properties>
+        <import-spec-version>1.0.0-SNAPSHOT</import-spec-version>
         <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
         <maven.deploy.skip>true</maven.deploy.skip>
         <testcontainers.version>2.0.5</testcontainers.version>
@@ -31,7 +32,12 @@
         <dependency>
             <groupId>org.neo4j.importer</groupId>
             <artifactId>import-spec</artifactId>
-            <version>1.0.0-rc24</version>
+            <version>${import-spec-version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.neo4j.importer</groupId>
+            <artifactId>import-spec-cypher-support</artifactId>
+            <version>${import-spec-version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.spark</groupId>
