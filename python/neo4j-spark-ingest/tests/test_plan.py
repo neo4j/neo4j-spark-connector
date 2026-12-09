@@ -49,7 +49,7 @@ class PlanTest(unittest.TestCase):
 
     def test_jar_path_has_a_stable_name(self):
         self.assertEqual(
-            Path(neo4j_ingest_jar_path()).name, "neo4j-spark-ingest-portable.jar"
+            Path(neo4j_ingest_jar_path()).name, "neo4j-spark-ingest.jar"
         )
 
 
