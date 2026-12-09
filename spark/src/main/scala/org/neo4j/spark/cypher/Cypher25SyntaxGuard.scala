@@ -24,15 +24,15 @@ package org.neo4j.spark.cypher
  * which can change the meaning of the query (everything after a top-level
  * `NEXT` is dropped, and the first stage runs on its own).
  *
- * This guard prevents that in two steps:
+ * This guard prevents that in two steps, both driven by `guard`:
  *
- *  1. `candidates`: does the query text use one of the unsupported clauses?
- *     Words that are glued to `:`, `.`, `` ` `` or `$` are identifiers, not
- *     clauses: `[:NEXT]` is a relationship type, `n.next` a property,
- *     `` `next` `` an escaped name, `$next` a parameter. Words inside string
- *     literals and comments do not count either.
+ *  1. before the rewrite: does the query text use one of the unsupported
+ *     clauses? Words that are glued to `:`, `.`, `` ` `` or `$` are
+ *     identifiers, not clauses: `[:NEXT]` is a relationship type, `n.next` a
+ *     property, `` `next` `` an escaped name, `$next` a parameter. Words
+ *     inside string literals and comments do not count either.
  *
- *  2. `verify`: after the rewrite, is the clause still there? A clause that
+ *  2. after the rewrite: is the clause still there? A clause that
  *     was present in the original query but is missing from the rewritten one
  *     was dropped by the parser - so the query must not be run. This step is
  *     what keeps queries that merely *use the words as names* working: those
@@ -45,15 +45,36 @@ private[cypher] object Cypher25SyntaxGuard {
   private val Pattern =
     """(?i)\b(?<![:.`$])(FILTER|LET|NEXT|FOR|REPEATABLE\s+ELEMENTS|DIFFERENT\s+RELATIONSHIPS)\b""".r
 
-  /** The unsupported clauses found in the query text. */
-  def candidates(query: String): Set[String] = count(query).keySet
-
-  /** Fails when the rewrite lost a clause that the original query had. */
-  def verify(original: String, rendered: String): Unit = {
-    val lost = count(original).filter { case (clause, times) =>
-      times > count(rendered).getOrElse(clause, 0)
-    }.keySet
-    if (lost.nonEmpty) throw unsupported(lost)
+  /**
+   * Runs `rewrite`, then makes sure it did not run away from `original`:
+   *
+   *  - a parser error about one of the unsupported clauses is reported with
+   *    the user-facing `unsupported` message
+   *  - a clause that `original` had and the rewritten text lost is reported
+   *    the same way
+   *
+   * @param original the query before the rewrite
+   * @param rewrite  the rewrite itself, run lazily
+   * @param rendered turns the rewrite's result into the rewritten query text
+   */
+  def guard[T](original: String)(rewrite: => T)(rendered: T => String): T = {
+    val expected = count(original)
+    if (expected.isEmpty) {
+      rewrite
+    } else {
+      val result =
+        try rewrite
+        catch {
+          case e: Exception if mentions(e, expected.keySet) =>
+            throw unsupported(expected.keySet, e)
+        }
+      val actual = count(rendered(result))
+      val lost = expected.filter { case (clause, times) =>
+        times > actual.getOrElse(clause, 0)
+      }.keySet
+      if (lost.nonEmpty) throw unsupported(lost)
+      result
+    }
   }
 
   /** True when a parser error message mentions one of the clauses.
@@ -61,15 +82,15 @@ private[cypher] object Cypher25SyntaxGuard {
     * as just their first word ('Invalid input 'DIFFERENT''), so any word of
     * the clause counts.
     */
-  def mentions(error: Throwable, clauses: Set[String]): Boolean = {
+  private def mentions(error: Throwable, clauses: Set[String]): Boolean = {
     Option(error.getMessage).exists { message =>
       val words = message.toUpperCase.split("\\W+").toSet
       clauses.exists(clause => clause.split("\\s+").exists(words.contains))
     }
   }
 
-  def unsupported(clauses: Set[String]): IllegalArgumentException =
-    new IllegalArgumentException(
+  private def unsupported(clauses: Set[String], cause: Throwable = null): IllegalArgumentException = {
+    val error = new IllegalArgumentException(
       s"""Your query uses Cypher 25 syntax (${clauses.mkString(", ")}) that this connector cannot process yet.
          |The connector rewrites custom queries before sending them to Neo4j, and its parser
          |silently drops these clauses, which would change the meaning of your query.
@@ -80,6 +101,9 @@ private[cypher] object Cypher25SyntaxGuard {
          |  FOR     -> UNWIND ... AS
          |or check the connector documentation for Cypher 25 support.""".stripMargin
     )
+    if (cause != null) error.initCause(cause)
+    error
+  }
 
   /** Counts how often each unsupported clause appears in the query text. */
   private def count(query: String): Map[String, Int] = {
