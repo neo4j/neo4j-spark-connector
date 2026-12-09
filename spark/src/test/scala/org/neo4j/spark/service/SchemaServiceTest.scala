@@ -24,8 +24,8 @@ import org.neo4j.caniuse.Neo4j
 import org.neo4j.caniuse.Neo4jDeploymentType
 import org.neo4j.caniuse.Neo4jEdition
 import org.neo4j.caniuse.Neo4jVersion
+import org.neo4j.driver.Driver
 import org.neo4j.spark.config.TopN
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 
 import java.util.Collections
@@ -41,7 +41,7 @@ class SchemaServiceTest {
       "query.count" -> (2L * 2147483648L).toString, // 2 * (Integer.MAX_VALUE + 1)
       "query" -> "MERGE (:Node)"
     ))
-    val schemaService = new SchemaService(neo4j(), options, mock(classOf[DriverCache], RETURNS_DEEP_STUBS))
+    val schemaService = new SchemaService(neo4j(), options, mock(classOf[Driver], RETURNS_DEEP_STUBS))
 
     val pages = schemaService.skipLimitFromPartition(Some(TopN(1024)))
 
