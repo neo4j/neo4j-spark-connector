@@ -56,10 +56,16 @@ private[cypher] object Cypher25SyntaxGuard {
     if (lost.nonEmpty) throw unsupported(lost)
   }
 
-  /** True when a parser error message mentions one of the clauses. */
+  /** True when a parser error message mentions one of the clauses.
+    * Multi-word clauses like DIFFERENT RELATIONSHIPS can show up in an error
+    * as just their first word ('Invalid input 'DIFFERENT''), so any word of
+    * the clause counts.
+    */
   def mentions(error: Throwable, clauses: Set[String]): Boolean = {
-    val message = Option(error.getMessage).map(_.toUpperCase).orNull
-    message != null && clauses.exists(message.contains)
+    Option(error.getMessage).exists { message =>
+      val words = message.toUpperCase.split("\\W+").toSet
+      clauses.exists(clause => clause.split("\\s+").exists(words.contains))
+    }
   }
 
   def unsupported(clauses: Set[String]): IllegalArgumentException =
