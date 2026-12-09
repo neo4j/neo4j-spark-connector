@@ -26,7 +26,7 @@ import org.apache.spark.sql.SparkSession;
 import org.junit.jupiter.api.Test;
 import org.neo4j.importer.v1.validation.SpecificationException;
 
-class Neo4jIngestionAPITest {
+class Neo4jIngestionApiTest {
 
     @Test
     void creates_plan_from_raw_spec_and_spark_sources() throws IOException, SpecificationException {
@@ -47,7 +47,7 @@ class Neo4jIngestionAPITest {
                     new SparkSource("typed", spark.emptyDataFrame()));
 
             var spec = new String(specFile.readAllBytes(), StandardCharsets.UTF_8);
-            var plan = Neo4jIngestionAPI.plan(spark, sources, spec, Map.of("url", "localhost", "workers", "1"));
+            var plan = Neo4jIngestionApi.plan(spark, sources, spec, Map.of("url", "localhost", "workers", "1"));
 
             assertThat(plan).isNotNull();
         }

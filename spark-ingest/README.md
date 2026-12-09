@@ -21,7 +21,7 @@ the Java artifacts and the Python wheel.
 
 ## Planning an ingestion
 
-`Neo4jIngestionAPI` is the single public entry point. It parses and validates the raw YAML or JSON import specification,
+`Neo4jIngestionApi` is the single public entry point. It parses and validates the raw YAML or JSON import specification,
 binds its source names to the supplied `SparkSource` objects, and returns an executable plan. Creating a plan does not
 start any Spark jobs.
 
@@ -80,7 +80,7 @@ for key, value in {
 }.items():
     options.put(key, value)
 
-plan = jvm.org.neo4j.spark.ingest.Neo4jIngestionAPI.plan(
+plan = jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan(
     spark._jsparkSession,
     sources,
     Path("fruteria.yaml").read_text(encoding="utf-8"),

@@ -40,7 +40,7 @@ import org.testcontainers.neo4j.Neo4jContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
-class Neo4JIngestionPlanTest {
+class Neo4jIngestionPlanTest {
     private static final String NEO4J_TEST_IMAGE =
             System.getenv().getOrDefault("NEO4J_TEST_IMAGE", "neo4j:5-enterprise");
 
@@ -93,7 +93,7 @@ class Neo4JIngestionPlanTest {
 
         try (var importSpecFile = getClass().getResourceAsStream("/specs/fruteria.yaml")) {
             var spec = new String(importSpecFile.readAllBytes(), StandardCharsets.UTF_8);
-            var plan = Neo4jIngestionAPI.plan(SPARK, sources, spec, connectorOptions);
+            var plan = Neo4jIngestionApi.plan(SPARK, sources, spec, connectorOptions);
             plan.ingest(false);
         }
 

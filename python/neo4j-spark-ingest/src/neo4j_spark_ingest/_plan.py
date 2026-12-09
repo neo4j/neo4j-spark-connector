@@ -67,7 +67,7 @@ class Neo4jIngestionPlan:
             java_config.put(key, _java_string(value))  # pyright: ignore reportAttributeAccessIssue
 
         return Neo4jIngestionPlan(
-            jvm.org.neo4j.spark.ingest.Neo4jIngestionAPI.plan(
+            jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan(
                 spark._jsparkSession, java_sources, import_spec, java_config
             )
         )

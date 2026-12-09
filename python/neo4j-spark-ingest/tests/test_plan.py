@@ -18,7 +18,7 @@ class PlanTest(unittest.TestCase):
         java_sources = spark._jvm.java.util.HashSet.return_value
         java_config = spark._jvm.java.util.HashMap.return_value
         java_plan = (
-            spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionAPI.plan.return_value
+            spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan.return_value
         )
 
         result = Neo4jIngestionPlan.plan(
@@ -40,7 +40,7 @@ class PlanTest(unittest.TestCase):
         java_config.put.assert_any_call("workers", "4")
         java_config.put.assert_any_call("batch.size", "20000")
         java_config.put.assert_any_call("some.flag", "true")
-        spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionAPI.plan.assert_called_once_with(
+        spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan.assert_called_once_with(
             spark._jsparkSession, java_sources, "version: '1'", java_config
         )
 

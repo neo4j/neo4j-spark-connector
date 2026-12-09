@@ -35,7 +35,7 @@ import org.neo4j.spark.ingest.utils.SpecToSparkUtils;
 
 public class Neo4jIngestionPlan {
     private final Map<String, String> configuration;
-    private final HashMap<String, Dataset<Row>> datasets = new HashMap<>();
+    private final Map<String, Dataset<Row>> datasets = new HashMap<>();
     private final SparkSession spark;
     private final ImportSpecification spec;
     private final int workers;
@@ -58,23 +58,19 @@ public class Neo4jIngestionPlan {
     }
 
     public void ingest(boolean isDisjoint) {
-        ingest(isDisjoint, ImportPipeline.of(spec).executionPlan());
+        ingest(isDisjoint, ImportPipeline.of(spec));
     }
 
-    private void ingest(boolean isDisjoint, ImportExecutionPlan importExecutionPlan) {
-        for (var importStepGroup : importExecutionPlan.getGroups()) {
-            for (var importStepStage : importStepGroup.getStages()) {
-                for (var importStep : importStepStage.getSteps()) {
-                    if (importStep instanceof SourceStep sourceStep) {
-                        indexSource(sourceStep);
-                    } else if (importStep instanceof NodeTargetStep node) {
-                        ingestNode(node);
-                    } else if (importStep instanceof RelationshipTargetStep relationship) {
-                        ingestRelationship(relationship, isDisjoint);
-                    } else {
-                        throw new IllegalArgumentException("Unsupported step: " + importStep);
-                    }
-                }
+    private void ingest(boolean isDisjoint, ImportPipeline importPipeline) {
+        for (var importStep : importPipeline) {
+            if (importStep instanceof SourceStep sourceStep) {
+                indexSource(sourceStep);
+            } else if (importStep instanceof NodeTargetStep node) {
+                ingestNode(node);
+            } else if (importStep instanceof RelationshipTargetStep relationship) {
+                ingestRelationship(relationship, isDisjoint);
+            } else {
+                throw new IllegalArgumentException("Unsupported step: " + importStep);
             }
         }
     }
