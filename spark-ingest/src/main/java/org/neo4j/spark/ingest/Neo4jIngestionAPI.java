@@ -26,9 +26,9 @@ import org.neo4j.importer.v1.ImportSpecificationDeserializer;
 import org.neo4j.importer.v1.sources.Source;
 import org.neo4j.importer.v1.validation.SpecificationException;
 
-public final class Neo4jIngestionAPI {
+public final class Neo4jIngestionApi {
 
-    private Neo4jIngestionAPI() {}
+    private Neo4jIngestionApi() {}
 
     /**
      * Parses and validates an import specification against externally supplied Spark sources. Then creates a new
