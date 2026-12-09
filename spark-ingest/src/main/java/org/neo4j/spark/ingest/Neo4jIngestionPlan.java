@@ -35,7 +35,7 @@ import org.neo4j.spark.ingest.utils.SpecToSparkUtils;
 
 public class Neo4jIngestionPlan {
     private final Map<String, String> configuration;
-    private final HashMap<String, Dataset<Row>> datasets = new HashMap<>();
+    private final Map<String, Dataset<Row>> datasets = new HashMap<>();
     private final SparkSession spark;
     private final ImportSpecification spec;
     private final int workers;
