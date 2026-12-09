@@ -26,6 +26,7 @@ import org.neo4j.caniuse.Neo4j
 import org.neo4j.cypherdsl.core.Cypher
 import org.neo4j.cypherdsl.core.Cypher.asterisk
 import org.neo4j.cypherdsl.core.Cypher.callRawCypher
+import org.neo4j.driver.Driver
 import org.neo4j.driver.Record
 import org.neo4j.driver.Session
 import org.neo4j.driver.TransactionContext
@@ -65,7 +66,7 @@ case class PartitionPagination(partitionNumber: Int, skip: Long, topN: TopN)
 class SchemaService(
   private val neo4j: Neo4j,
   private val options: Neo4jOptions,
-  private val driverCache: DriverCache,
+  private val driver: Driver,
   private val filters: Array[Filter] = Array.empty
 ) extends AutoCloseable with Logging {
 
@@ -80,7 +81,7 @@ class SchemaService(
       withPreamble = false
     )
 
-  private val session: Session = driverCache.getOrCreate().session(options.session.toNeo4jSession())
+  private val session: Session = driver.session(options.session.toNeo4jSession())
 
   private val sessionTransactionConfig = options.toNeo4jTransactionConfig
 

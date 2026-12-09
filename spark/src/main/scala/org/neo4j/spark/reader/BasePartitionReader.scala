@@ -22,6 +22,7 @@ import org.apache.spark.sql.connector.expressions.aggregate.AggregateFunc
 import org.apache.spark.sql.sources.Filter
 import org.apache.spark.sql.types.StructType
 import org.neo4j.caniuse.Neo4j
+import org.neo4j.driver.Driver
 import org.neo4j.driver.Record
 import org.neo4j.driver.Session
 import org.neo4j.driver.Transaction
@@ -29,7 +30,6 @@ import org.neo4j.driver.Values
 import org.neo4j.spark.cypher.CypherRenderer
 import org.neo4j.spark.cypher.QueryEmbedder
 import org.neo4j.spark.service._
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 import org.neo4j.spark.util.Neo4jUtil
 import org.neo4j.spark.util.QueryType
@@ -59,7 +59,7 @@ abstract class BasePartitionReader(
 
   protected val name: String =
     if (partitionSkipLimit.partitionNumber > 0) s"$jobId-${partitionSkipLimit.partitionNumber}" else jobId
-  protected val driverCache: DriverCache = new DriverCache(options.connection)
+  private var driver: Driver = _
 
   private var nextRow: InternalRow = _
 
@@ -117,7 +117,8 @@ abstract class BasePartitionReader(
 
   private def nextHandler(): Boolean = {
     if (result == null) {
-      session = driverCache.getOrCreate().session(options.session.toNeo4jSession())
+      driver = options.connection.createDriver()
+      session = driver.session(options.session.toNeo4jSession())
       transaction = session.beginTransaction(options.toNeo4jTransactionConfig)
 
       val queryText = query()
@@ -143,7 +144,7 @@ abstract class BasePartitionReader(
   def close(): Unit = {
     Neo4jUtil.closeSafely(transaction, log)
     Neo4jUtil.closeSafely(session, log)
-    driverCache.close()
+    Neo4jUtil.closeSafely(driver, log)
   }
 
   def hasError(): Boolean = error

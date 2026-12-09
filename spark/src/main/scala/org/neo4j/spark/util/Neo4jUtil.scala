@@ -40,6 +40,7 @@ import java.time.temporal.Temporal
 import java.util.Properties
 
 import scala.annotation.tailrec
+import scala.util.Using
 
 object Neo4jUtil {
 
@@ -229,21 +230,8 @@ object Neo4jUtil {
     filters: Array[Filter],
     function: SchemaService => T
   ): T = {
-    val driverCache = new DriverCache(neo4jOptions.connection)
-    val schemaService = new SchemaService(neo4j, neo4jOptions, driverCache, filters)
-    var hasError = false
-    try {
-      function(schemaService)
-    } catch {
-      case e: Throwable => {
-        hasError = true
-        throw e
-      }
-    } finally {
-      schemaService.close()
-      if (hasError) {
-        driverCache.close()
-      }
+    Using.resource(neo4jOptions.connection.createDriver()) { driver =>
+      Using.resource(new SchemaService(neo4j, neo4jOptions, driver, filters))(function)
     }
   }
 

@@ -17,16 +17,13 @@
 package org.neo4j.spark.streaming
 
 import org.apache.spark.sql.SaveMode
-import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.connector.write.PhysicalWriteInfo
 import org.apache.spark.sql.connector.write.WriterCommitMessage
 import org.apache.spark.sql.connector.write.streaming.StreamingDataWriterFactory
 import org.apache.spark.sql.connector.write.streaming.StreamingWrite
-import org.apache.spark.sql.streaming.StreamingQueryListener
+import org.apache.spark.sql.sources.Filter
 import org.apache.spark.sql.types.StructType
 import org.neo4j.caniuse.Neo4j
-import org.neo4j.spark.service.SchemaService
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 import org.neo4j.spark.util.Neo4jUtil
 
@@ -35,34 +32,20 @@ class Neo4jStreamingWriter(
   val queryId: String,
   val schema: StructType,
   saveMode: SaveMode,
-  val neo4jOptions: Neo4jOptions,
-  sparkSession: Option[SparkSession]
+  val neo4jOptions: Neo4jOptions
 ) extends StreamingWrite {
 
-  private val driverCache = new DriverCache(neo4jOptions.connection)
-
-  private val queryManager = sparkSession.map(_.streams)
-
-  private val listener = new StreamingQueryListener {
-    override def onQueryStarted(event: StreamingQueryListener.QueryStartedEvent): Unit = ()
-
-    override def onQueryProgress(event: StreamingQueryListener.QueryProgressEvent): Unit = ()
-
-    override def onQueryTerminated(event: StreamingQueryListener.QueryTerminatedEvent): Unit = {
-      if (event.id.toString == queryId) {
-        close()
-        queryManager.foreach(_.removeListener(this))
-      }
-    }
-  }
-  queryManager.foreach(_.addListener(listener))
-
   private lazy val scriptResult = {
-    val schemaService = new SchemaService(neo4j, neo4jOptions, driverCache)
-    schemaService.createOptimizations(schema)
-    val scriptResult = schemaService.execute(neo4jOptions.script.toIndexedSeq)
-    schemaService.close()
-    scriptResult
+    Neo4jUtil.callSchemaService(
+      neo4j,
+      neo4jOptions,
+      queryId,
+      Array.empty[Filter],
+      { schemaService =>
+        schemaService.createOptimizations(schema)
+        schemaService.execute(neo4jOptions.script.toIndexedSeq)
+      }
+    )
   }
 
   override def createStreamingWriterFactory(info: PhysicalWriteInfo): StreamingDataWriterFactory = {
@@ -79,6 +62,4 @@ class Neo4jStreamingWriter(
   override def commit(epochId: Long, messages: Array[WriterCommitMessage]): Unit = {}
 
   override def abort(epochId: Long, messages: Array[WriterCommitMessage]): Unit = {}
-
-  def close(): Unit = Neo4jUtil.closeSafely(driverCache)
 }

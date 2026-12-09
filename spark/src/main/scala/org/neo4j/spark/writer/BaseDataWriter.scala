@@ -23,6 +23,7 @@ import org.apache.spark.sql.connector.metric.CustomTaskMetric
 import org.apache.spark.sql.connector.write.DataWriter
 import org.apache.spark.sql.types.StructType
 import org.neo4j.caniuse.Neo4j
+import org.neo4j.driver.Driver
 import org.neo4j.driver.Session
 import org.neo4j.driver.Transaction
 import org.neo4j.driver.Values
@@ -30,7 +31,6 @@ import org.neo4j.driver.exceptions.ServiceUnavailableException
 import org.neo4j.spark.cypher.CypherRenderer
 import org.neo4j.spark.cypher.QueryEmbedder
 import org.neo4j.spark.service._
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 import org.neo4j.spark.util.Neo4jUnknownCommitOutcomeException
 import org.neo4j.spark.util.Neo4jUtil.closeSafely
@@ -60,8 +60,7 @@ abstract class BaseDataWriter(
   private val STOPPED_THREAD_EXCEPTION_MESSAGE =
     "Connection to the database terminated. Thread interrupted while committing the transaction"
 
-  private val driverCache: DriverCache = new DriverCache(options.connection)
-  private var driverReferenceAcquired = false
+  private var driver: Driver = _
 
   private var transaction: Transaction = _
   private var session: Session = _
@@ -118,8 +117,9 @@ abstract class BaseDataWriter(
     var phase: CommitPhase = BeforeCommit
     try {
       if (session == null || !session.isOpen) {
-        val driver = driverCache.getOrCreate()
-        driverReferenceAcquired = true
+        if (driver == null) {
+          driver = options.connection.createDriver()
+        }
         session = driver.session(options.session.toNeo4jSession())
       }
       if (transaction == null || !transaction.isOpen) {
@@ -291,10 +291,8 @@ abstract class BaseDataWriter(
   def close(): Unit = {
     closeSafely(transaction, log)
     closeSafely(session, log)
-    if (driverReferenceAcquired) {
-      driverReferenceAcquired = false
-      driverCache.close()
-    }
+    closeSafely(driver, log)
+    driver = null
   }
 
   override def currentMetricsValues(): Array[CustomTaskMetric] = metrics.metricValues()

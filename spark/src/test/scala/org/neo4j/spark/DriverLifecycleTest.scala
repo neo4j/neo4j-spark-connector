@@ -20,11 +20,13 @@ import org.apache.spark.sql.SaveMode
 import org.apache.spark.sql.connector.write.PhysicalWriteInfo
 import org.apache.spark.sql.connector.write.WriterCommitMessage
 import org.apache.spark.sql.types.StructType
+import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
-import org.mockito.MockedConstruction
+import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
+import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.when
@@ -35,7 +37,8 @@ import org.neo4j.caniuse.Neo4jVersion
 import org.neo4j.driver.Driver
 import org.neo4j.driver.Session
 import org.neo4j.driver.SessionConfig
-import org.neo4j.spark.util.DriverCache
+import org.neo4j.driver.exceptions.ServiceUnavailableException
+import org.neo4j.spark.util.Neo4jDriverOptions
 import org.neo4j.spark.util.Neo4jOptions
 import org.neo4j.spark.util.ValidateConnection
 import org.neo4j.spark.writer.Neo4jBatchWriter
@@ -47,62 +50,59 @@ class DriverLifecycleTest {
   private val neo4j = new Neo4j(new Neo4jVersion(5, 26, 0), ENTERPRISE, SELF_MANAGED, Collections.emptySet())
 
   @Test
-  def releasesDriverAfterSuccessfulConnectionValidation(): Unit = {
+  def closesDriverAfterSuccessfulConnectionValidation(): Unit = {
     val driver = mock(classOf[Driver])
-    var driverCache: DriverCache = null
-    val construction = mockConstruction(
-      classOf[DriverCache],
-      (cache: DriverCache, _: MockedConstruction.Context) => {
-        driverCache = cache
-        when(cache.getOrCreate()).thenReturn(driver)
-        ()
-      }
-    )
 
-    try {
-      ValidateConnection(new Neo4jOptions(options), "job-1").validate()
-      verify(driverCache).close()
-    } finally {
-      construction.close()
-    }
+    ValidateConnection(optionsCreating(driver), "job-1").validate()
+
+    verify(driver).verifyConnectivity()
+    verify(driver).close()
   }
 
   @Test
-  def releasesIndexAwaitDriverAndSessionBeforeCommit(): Unit = {
+  def closesDriverAfterFailedConnectionValidation(): Unit = {
+    val driver = mock(classOf[Driver])
+    doThrow(new ServiceUnavailableException("boom")).when(driver).verifyConnectivity()
+
+    assertThatExceptionOfType(classOf[ServiceUnavailableException])
+      .isThrownBy(() => ValidateConnection(optionsCreating(driver), "job-1").validate())
+
+    verify(driver).close()
+  }
+
+  @Test
+  def closesIndexAwaitDriverAndSessionsBeforeCommit(): Unit = {
     val driver = mock(classOf[Driver])
     val session = mock(classOf[Session])
-    var driverCache: DriverCache = null
     when(driver.session(any(classOf[SessionConfig]))).thenReturn(session)
     when(session.isOpen).thenReturn(true)
 
-    val construction = mockConstruction(
-      classOf[DriverCache],
-      (cache: DriverCache, _: MockedConstruction.Context) => {
-        driverCache = cache
-        when(cache.getOrCreate()).thenReturn(driver)
-        ()
-      }
+    val writer = new Neo4jBatchWriter(
+      neo4j,
+      "job-1",
+      new StructType(),
+      SaveMode.Append,
+      optionsCreating(driver)
     )
 
-    try {
-      val writer = new Neo4jBatchWriter(
-        neo4j,
-        "job-1",
-        new StructType(),
-        SaveMode.Append,
-        new Neo4jOptions(options)
-      )
+    writer.createBatchWriterFactory(mock(classOf[PhysicalWriteInfo]))
 
-      writer.createBatchWriterFactory(mock(classOf[PhysicalWriteInfo]))
+    verify(session, times(2)).close()
+    verify(driver).close()
 
-      verify(driverCache).close()
-      verify(session, times(2)).close()
+    writer.commit(Array.empty[WriterCommitMessage])
+    verify(driver, times(1)).close()
+  }
 
-      writer.commit(Array.empty[WriterCommitMessage])
-      verify(driverCache, times(2)).close()
-    } finally {
-      construction.close()
-    }
+  /**
+   * Options whose connection hands out the given driver instead of connecting to a server.
+   */
+  private def optionsCreating(driver: Driver): Neo4jOptions = {
+    val connection = mock(classOf[Neo4jDriverOptions])
+    when(connection.createDriver()).thenReturn(driver)
+    val neo4jOptions = spy(new Neo4jOptions(options))
+    doReturn(connection, Nil: _*).when(neo4jOptions).connection
+    neo4jOptions
   }
 
   private def options: Map[String, String] = Map(

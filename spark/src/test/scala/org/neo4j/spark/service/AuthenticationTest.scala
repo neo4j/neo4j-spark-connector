@@ -38,7 +38,6 @@ import org.neo4j.driver.AuthTokens
 import org.neo4j.driver.Config
 import org.neo4j.driver.Driver
 import org.neo4j.driver.GraphDatabase
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 import org.testcontainers.shaded.com.google.common.io.BaseEncoding
 
@@ -123,18 +122,17 @@ class AuthenticationTest {
       .when(() => GraphDatabase.driver(any[URI], any[AuthTokenManager](), any[Config]))
       .thenReturn(Mockito.mock(classOf[Driver]))
 
-    val cache = new DriverCache(new Neo4jOptions(testCase.options).connection)
+    val connection = new Neo4jOptions(testCase.options).connection
     val tokenSpy = ArgumentCaptor.forClass(classOf[AuthTokenManager])
 
     try {
-      cache.getOrCreate()
+      connection.createDriver()
 
       mockedDriverConnection.verify(
         () => GraphDatabase.driver(any[URI](), tokenSpy.capture(), any[Config]()),
         times(1)
       )
     } finally {
-      cache.close()
       mockedDriverConnection.close()
     }
 
@@ -175,10 +173,10 @@ class AuthenticationTest {
       GraphDatabase.driver(any[URI](), any[AuthTokenManager](), any[Config]())
     ).thenReturn(Mockito.mock(classOf[Driver]))
 
-    val cache = new DriverCache(new Neo4jOptions(options).connection)
+    val connection = new Neo4jOptions(options).connection
 
     try {
-      cache.getOrCreate()
+      connection.createDriver()
 
       Mockito.verify(registry, times(1))
         .create(eqTo("oidc"), configCaptor.capture())
@@ -204,7 +202,6 @@ class AuthenticationTest {
         times(1)
       )
     } finally {
-      cache.close()
       mockedDriverConnection.close()
       mockedRegistryLookup.close()
     }
@@ -240,10 +237,10 @@ class AuthenticationTest {
       GraphDatabase.driver(any[URI](), any[AuthTokenManager](), any[Config]())
     ).thenReturn(Mockito.mock(classOf[Driver]))
 
-    val cache = new DriverCache(new Neo4jOptions(options).connection)
+    val connection = new Neo4jOptions(options).connection
 
     try {
-      cache.getOrCreate()
+      connection.createDriver()
 
       Mockito.verify(registry, times(1))
         .create(eqTo("keycloak"), configCaptor.capture())
@@ -268,7 +265,6 @@ class AuthenticationTest {
         times(1)
       )
     } finally {
-      cache.close()
       mockedDriverConnection.close()
       mockedRegistryLookup.close()
     }

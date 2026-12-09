@@ -28,7 +28,6 @@ import org.neo4j.spark.testsupport.Closeables.use
 import org.neo4j.spark.testsupport.SparkConnectorScalaBaseTSE
 import org.neo4j.spark.testsupport.SparkConnectorScalaSuiteIT
 import org.neo4j.spark.testsupport.SparkConnectorScalaSuiteIT.neo4j
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 import org.neo4j.spark.util.Neo4jUtil
 import org.neo4j.spark.util.QueryType
@@ -246,12 +245,12 @@ class SchemaServiceTSE extends SparkConnectorScalaBaseTSE {
     val neo4jOptions: Neo4jOptions =
       new Neo4jOptions(options + (Neo4jOptions.URL -> SparkConnectorScalaSuiteIT.server.getBoltUrl))
 
-    val driverCache = new DriverCache(neo4jOptions.connection)
-    val schemaService: SchemaService = new SchemaService(neo4j, neo4jOptions, driverCache)
+    val driver = neo4jOptions.connection.createDriver()
+    val schemaService: SchemaService = new SchemaService(neo4j, neo4jOptions, driver)
 
     val schema: StructType = schemaService.struct()
     schemaService.close()
-    driverCache.close()
+    driver.close()
 
     schema
   }
