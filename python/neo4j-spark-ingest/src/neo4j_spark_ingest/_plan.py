@@ -83,5 +83,5 @@ def _java_string(value: str | int | bool | None) -> str:
 
 def neo4j_ingest_jar_path() -> str:
     return str(
-        files("neo4j_spark_ingest").joinpath("lib", "neo4j-spark-ingest-portable.jar")
+        files("neo4j_spark_ingest").joinpath("lib", "neo4j-spark-ingest.jar")
     )

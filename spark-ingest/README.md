@@ -5,18 +5,18 @@ Ingest API for the Neo4j Connector for Apache Spark: building blocks for definin
 Spark and the connector are `provided` dependencies. The module drives the connector through `format("neo4j")`, so the
 connector must be on the Spark classpath at runtime, installed separately by the user.
 
-## Portable JAR
+## Artifact
 
-The `package` phase attaches a second artifact with the `portable` classifier:
+`org.neo4j.connectors:spark-ingest` is a single self-contained JAR:
 
 ```text
-spark-ingest-${project.version}-portable.jar
+spark-ingest-${project.version}.jar
 ```
 
 It contains `spark-ingest`, `import-spec`, and their non-Spark dependencies. Spark and the Neo4j Spark Connector are
-excluded, so applications must supply them separately. The normal thin JAR remains the primary Maven artifact.
+excluded, so applications must supply them separately. Java and Python users consume the same JAR.
 
-The Python package under `python/neo4j-spark-ingest` bundles this portable JAR. Run its `build.sh` script to build both
+The Python package under `python/neo4j-spark-ingest` bundles it. Run its `build.sh` script to build both
 the Java artifacts and the Python wheel.
 
 ## Planning an ingestion
@@ -91,15 +91,3 @@ plan.ingest(False)
 
 The returned plan is a JVM object; Py4J forwards `ingest` calls and converts the Python boolean to a Java `boolean`.
 Both the `spark-ingest` and Neo4j Spark connector jars must be on the Spark driver and executor classpaths.
-
-## Not published yet
-
-`spark-ingest` is built and tested with the rest of the reactor, but it is **not deployed** by releases.
-It inherits `maven.deploy.skip=true` from `spark-parent`, so a release keeps shipping only `org.neo4j.connectors:spark`.
-
-Before publishing:
-
-- set `maven.deploy.skip` to `false` in this module, and deploy `spark-parent` too, since this module inherits from it
-- add the Maven Central metadata (`url`, `licenses`, `scm`, `developers`), and sources and javadoc jars
-- add third-party licensing checks (`NOTICE.txt`, `LICENSES.txt`) if the module gains runtime dependencies
-- include the jar in the jreleaser and TeamCity artifact paths

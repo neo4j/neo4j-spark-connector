@@ -25,15 +25,21 @@ printf '%s\n' "$version" >"${project_dir}/VERSION"
   -DskipTests -DskipITs \
   package
 
-portable_jars=("${repo_root}"/spark-ingest/target/spark-ingest-*-portable.jar)
-if ((${#portable_jars[@]} != 1)) || [[ ! -f "${portable_jars[0]}" ]]; then
-  printf 'Expected exactly one portable spark-ingest JAR, found %s\n' "${#portable_jars[@]}" >&2
+ingest_jars=()
+for jar in "${repo_root}"/spark-ingest/target/spark-ingest-*.jar; do
+  case "$jar" in
+    *-sources.jar | *-javadoc.jar) ;;
+    *) ingest_jars+=("$jar") ;;
+  esac
+done
+if ((${#ingest_jars[@]} != 1)) || [[ ! -f "${ingest_jars[0]}" ]]; then
+  printf 'Expected exactly one spark-ingest JAR, found %s\n' "${#ingest_jars[@]}" >&2
   exit 1
 fi
 
 mkdir -p "${project_dir}/src/neo4j_spark_ingest/lib"
 
-if ! cp "${portable_jars[0]}" "${project_dir}/src/neo4j_spark_ingest/lib/neo4j-spark-ingest-portable.jar"; then
+if ! cp "${ingest_jars[0]}" "${project_dir}/src/neo4j_spark_ingest/lib/neo4j-spark-ingest.jar"; then
   fatal "move maven output to python library"
 fi
 

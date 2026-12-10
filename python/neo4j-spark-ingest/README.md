@@ -3,11 +3,11 @@
 Thin PySpark bindings for the Neo4j Spark ingestion API.
 The package exposes Python DataFrames and configuration objects while hiding Py4J conversions.
 
-The wheel contains a portable `spark-ingest` JAR with `import-spec` and its dependencies.
+The wheel contains the `spark-ingest` JAR with `import-spec` and its dependencies.
 Supply a compatible connector through Spark's normal `--packages`, `--jars`, or cluster configuration.
 
 This version supports the familiar pattern of JVM-backed PySpark.
-The portable JAR must be on Spark's classpath before the Spark session starts.
+The JAR must be on Spark's classpath before the Spark session starts.
 
 ## Build
 
@@ -17,7 +17,7 @@ From the repository root:
 python/neo4j-spark-ingest/build.sh
 ```
 
-This builds the Maven artifacts, copies the portable JAR and license files into the Python project, and writes a wheel to `python/neo4j-spark-ingest/dist/`.
+This builds the Maven artifacts, copies the JAR and license files into the Python project, and writes a wheel to `python/neo4j-spark-ingest/dist/`.
 
 ## Install locally
 

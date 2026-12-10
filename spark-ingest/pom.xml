@@ -11,9 +11,33 @@
     <packaging>jar</packaging>
     <name>neo4j-connector-for-spark-ingest-${spark.version}</name>
     <description>Ingestion API as a companion to the Neo4j Connector for Apache Spark ${spark.version}</description>
+    <url>https://github.com/neo4j/neo4j-spark-connector</url>
+    <organization>
+        <name>Neo4j, Inc.</name>
+        <url>https://neo4j.com/</url>
+    </organization>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>manual</distribution>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <id>team-connectors</id>
+            <name>Connectors Team</name>
+            <organization>Neo4j</organization>
+            <organizationUrl>https://neo4j.com</organizationUrl>
+        </developer>
+    </developers>
+    <scm>
+        <url>https://github.com/neo4j/neo4j-spark-connector</url>
+    </scm>
     <properties>
+        <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
-        <maven.deploy.skip>true</maven.deploy.skip>
+        <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
         <testcontainers.version>2.0.5</testcontainers.version>
     </properties>
     <dependencyManagement>
@@ -89,7 +113,7 @@
                 <version>${maven-shade-plugin.version}</version>
                 <executions>
                     <execution>
-                        <id>portable-jar</id>
+                        <id>shade-jar</id>
                         <goals>
                             <goal>shade</goal>
                         </goals>
@@ -100,7 +124,8 @@
                                     <exclude>org.neo4j.connectors:spark</exclude>
                                 </excludes>
                             </artifactSet>
-                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <createDependencyReducedPom>true</createDependencyReducedPom>
+                            <dependencyReducedPomLocation>${project.build.directory}/dependency-reduced-pom.xml</dependencyReducedPomLocation>
                             <filters>
                                 <filter>
                                     <artifact>*:*</artifact>
@@ -111,12 +136,36 @@
                                     </excludes>
                                 </filter>
                             </filters>
-                            <shadedArtifactAttached>true</shadedArtifactAttached>
-                            <shadedClassifierName>portable</shadedClassifierName>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>${maven-source-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>attach-sources</id>
+                        <goals>
+                            <goal>jar-no-fork</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>${maven-javadoc-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>attach-javadocs</id>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
                     </execution>
                 </executions>
             </plugin>
