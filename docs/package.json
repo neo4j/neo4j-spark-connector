@@ -32,11 +32,11 @@
     "@neo4j-antora/xref-hash-validator": "^0.1.4",
     "@neo4j-documentation/macros": "^1.0.4",
     "@neo4j-documentation/remote-include": "^1.0.0",
-    "antora": "3.2.0"
+    "antora": "3.2.2"
   },
   "devDependencies": {
     "express": "5.2.1",
-    "nodemon": "3.1.14"
+    "nodemon": "3.1.11"
   },
   "nodemonConfig": {
     "watch": [
@@ -51,5 +51,8 @@
       "node_modules/**"
     ],
     "delay": 1000
+  },
+  "engines": {
+    "node": "^24.22.1 || ^26.12.1"
   }
 }

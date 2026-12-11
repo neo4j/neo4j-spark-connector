@@ -1,0 +1,36 @@
+name: "Trigger docs builds"
+
+# Dispatches output generation builds. The reusable workflow determines which builds are
+# triggered, the branch that each build runs on, and the environment (prod or dev) that the
+# build generates output for.
+
+permissions:
+  contents: read
+  actions: write
+
+# List all the branches that contain publishable docs.
+on:
+  push:
+    branches:
+    - '6.0'
+    - '5.0'
+    - '4.[0-2]'
+    paths:
+    - "docs/**"
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    name: Trigger builds
+    uses: neo4j/docs-tools/.github/workflows/reusable-docs-trigger-builds.yml@v2
+    with:
+      # docs-dir: the path in the repo that contains the documentation source.
+      docs-dir: docs
+      # Inputs you can add:
+      #   # pdf: false: by default a PDF build is always triggered. Add this if you do not want to
+      #   # generate a PDF for this project.
+      #   pdf: false
+      #   # pdf-docsets: true: one PDF for each docset, for a repo with several docsets.
+      #   pdf-docsets: true
+    secrets:
+      DOCS_DISPATCH_TOKEN: ${{ secrets.DOCS_DISPATCH_TOKEN }}
