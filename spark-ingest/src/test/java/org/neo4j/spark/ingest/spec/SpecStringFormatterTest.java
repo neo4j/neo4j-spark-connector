@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.neo4j.spark.ingest.utils;
+package org.neo4j.spark.ingest.spec;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
@@ -31,7 +31,7 @@ import org.neo4j.importer.v1.pipeline.NodeTargetStep;
 import org.neo4j.importer.v1.pipeline.RelationshipTargetStep;
 import org.neo4j.importer.v1.targets.*;
 
-public class SpecToSparkUtilsTest {
+public class SpecStringFormatterTest {
     @TestFactory
     Stream<DynamicTest> should_get_labels_when() {
         record TestCase(String name, List<String> labels, String expected) {}
@@ -44,7 +44,7 @@ public class SpecToSparkUtilsTest {
         return cases.stream()
                 .map(test -> dynamicTest(
                         test.name(),
-                        () -> assertThat(SpecToSparkUtils.getLabels(test.labels()))
+                        () -> assertThat(SpecStringFormatter.formatLabels(test.labels()))
                                 .isEqualTo(test.expected())));
     }
 
@@ -69,7 +69,7 @@ public class SpecToSparkUtilsTest {
         return cases.stream()
                 .map(test -> dynamicTest(
                         test.name(),
-                        () -> assertThat(SpecToSparkUtils.getKeys(test.keyMappings()))
+                        () -> assertThat(SpecStringFormatter.formatKeys(test.keyMappings()))
                                 .isEqualTo(test.expected())));
     }
 
@@ -97,30 +97,31 @@ public class SpecToSparkUtilsTest {
         return cases.stream()
                 .map(test -> dynamicTest(
                         test.name(),
-                        () -> assertThat(SpecToSparkUtils.getProperties(test.propertyMappings()))
+                        () -> assertThat(SpecStringFormatter.formatProperties(test.propertyMappings()))
                                 .isEqualTo(test.expected())));
     }
 
     @ParameterizedTest
     @CsvSource({"CREATE,Append", "MERGE,Overwrite"})
     void should_map_mode(String mode, String expected) {
-        assertThat(SpecToSparkUtils.writeMode(WriteMode.valueOf(mode))).isEqualTo(expected);
+        assertThat(SpecStringFormatter.formatWriteMode(WriteMode.valueOf(mode))).isEqualTo(expected);
     }
 
     @Test
     void should_map_mode_when_null() {
-        assertThat(SpecToSparkUtils.writeMode(null)).isEqualTo("Overwrite");
+        assertThat(SpecStringFormatter.formatWriteMode(null)).isEqualTo("Overwrite");
     }
 
     @ParameterizedTest
     @CsvSource({"MATCH,Match", "MERGE,Overwrite"})
     void should_map_node_mode(String mode, String expected) {
-        assertThat(SpecToSparkUtils.nodeMatchMode(NodeMatchMode.valueOf(mode))).isEqualTo(expected);
+        assertThat(SpecStringFormatter.formatNodeMatchMode(NodeMatchMode.valueOf(mode)))
+                .isEqualTo(expected);
     }
 
     @Test
     void should_map_node_mode_when_null() {
-        assertThat(SpecToSparkUtils.nodeMatchMode(null)).isEqualTo("Match");
+        assertThat(SpecStringFormatter.formatNodeMatchMode(null)).isEqualTo("Match");
     }
 
     @TestFactory
@@ -135,7 +136,7 @@ public class SpecToSparkUtilsTest {
         return cases.stream()
                 .map(test -> dynamicTest(
                         test.name(),
-                        () -> assertThat(SpecToSparkUtils.getNodePattern(test.node))
+                        () -> assertThat(SpecStringFormatter.formatNodePattern(test.node))
                                 .isEqualTo(test.expected())));
     }
 
@@ -161,7 +162,7 @@ public class SpecToSparkUtilsTest {
         return cases.stream()
                 .map(test -> dynamicTest(
                         test.name(),
-                        () -> assertThat(SpecToSparkUtils.getRelationshipPattern(test.relationship()))
+                        () -> assertThat(SpecStringFormatter.formatRelationshipPattern(test.relationship()))
                                 .isEqualTo(test.expected())));
     }
 
