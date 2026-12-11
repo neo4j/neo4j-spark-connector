@@ -183,8 +183,8 @@ importers:
         specifier: ^21.3.0
         version: 21.3.0(typescript@7.0.2)
       danger:
-        specifier: ^14.1.0
-        version: 14.1.0(supports-color@10.2.2)(undici@7.30.2)
+        specifier: ^14.2.0
+        version: 14.2.0(supports-color@10.2.2)(undici@7.30.2)
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -570,12 +570,12 @@ packages:
       typescript:
         optional: true
 
-  danger@14.1.0:
-    resolution: {integrity: sha512-t4VuJuRK52l3bReEGN2yaMYuNAw4riJMr9v1NQ24PkN6a9M7V2geqiy8JIjN/LVEIAB0nFslqw5rTSx1hNia2w==}
+  danger@14.2.0:
+    resolution: {integrity: sha512-AyaizE2lFxb0wIhjW3W+35dmTDtBdACpLU62iVB8agwLfQXa5qaX09+xBPyQDtqJJzjT95/mlJpMTe5N2dpy1A==}
     engines: {node: '>=18.17'}
     hasBin: true
     peerDependencies:
-      undici: ^6.28.0 || ^7
+      undici: ^6.28.0 || ^7 || ^8
     peerDependenciesMeta:
       undici:
         optional: true
@@ -1293,7 +1293,7 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
-  danger@14.1.0(supports-color@10.2.2)(undici@7.30.2):
+  danger@14.2.0(supports-color@10.2.2)(undici@7.30.2):
     dependencies:
       '@gitbeaker/rest': 38.12.1
       '@octokit/rest': 20.1.2
