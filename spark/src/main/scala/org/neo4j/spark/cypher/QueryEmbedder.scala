@@ -36,7 +36,9 @@ class QueryEmbedder {
    * @return
    */
   def embedRead(originalQuery: String, scriptResult: String): StatementBuilder.BuildableStatement[ResultStatement] = {
-    val query = aliaser.aliasResults(originalQuery) // unaliased results are not allowed in subqueries
+    val query = Cypher25SyntaxGuard.guard(originalQuery)(
+      aliaser.aliasResults(originalQuery) // unaliased results are not allowed in subqueries
+    )(_.query)
     callRawCypher(s"$scriptResult${query.query}")
       .returning(returnItems(query): _*)
   }
@@ -56,10 +58,9 @@ class QueryEmbedder {
     scriptResult: String
   ): StatementBuilder.BuildableStatement[Statement] = {
     val event = Cypher.name(eventVariable)
-    val subquery =
-      CypherParser.parseStatement(
-        scriptResult + originalQuery
-      )
+    val subquery = Cypher25SyntaxGuard.guard(originalQuery)(
+      CypherParser.parseStatement(scriptResult + originalQuery)
+    )(_.getCypher)
     Cypher
       .unwind(Cypher.parameter(allEventsVariable))
       .as(event)
