@@ -34,10 +34,10 @@ import org.neo4j.spark.ingest.planner.RoundRobinPartitionPlanner;
 import org.neo4j.spark.ingest.utils.SpecToSparkUtils;
 
 public class Neo4jIngestionPlan {
+    private final Map<String, String> configuration;
+    private final Map<String, Dataset<Row>> datasets = new HashMap<>();
     private final SparkSession spark;
     private final ImportSpecification spec;
-    private final HashMap<String, Dataset<Row>> datasets = new HashMap<>();
-    private final Map<String, String> configuration;
     private final int workers;
 
     public static final String FORMAT = "org.neo4j.spark.DataSource";
@@ -49,7 +49,7 @@ public class Neo4jIngestionPlan {
 
         Objects.requireNonNull(
                 configuration.get("url"), "Must specify 'url' targeting a Neo4j instance in your config");
-        Objects.requireNonNull(configuration.get("workers"), "Must specify 'workers' (int) in your config");
+        Objects.requireNonNull(configuration.get("workers"), "Must specify 'workers' in your config");
         this.workers = Integer.parseInt(configuration.get("workers"));
     }
 
@@ -58,24 +58,19 @@ public class Neo4jIngestionPlan {
     }
 
     public void ingest(boolean isDisjoint) {
-        ingest(isDisjoint, ImportPipeline.of(spec).executionPlan());
+        ingest(isDisjoint, ImportPipeline.of(spec));
     }
 
-    private void ingest(boolean isDisjoint, ImportExecutionPlan plan) {
-
-        for (var group : plan.getGroups()) {
-            for (var stage : group.getStages()) {
-                for (var step : stage.getSteps()) {
-                    if (step instanceof SourceStep sourceStep) {
-                        indexSource(sourceStep);
-                    } else if (step instanceof NodeTargetStep node) {
-                        ingestNode(node);
-                    } else if (step instanceof RelationshipTargetStep relationship) {
-                        ingestRelationship(relationship, isDisjoint);
-                    } else {
-                        throw new IllegalArgumentException("Unsupported step: " + step);
-                    }
-                }
+    private void ingest(boolean isDisjoint, ImportPipeline importPipeline) {
+        for (var importStep : importPipeline) {
+            if (importStep instanceof SourceStep sourceStep) {
+                indexSource(sourceStep);
+            } else if (importStep instanceof NodeTargetStep node) {
+                ingestNode(node);
+            } else if (importStep instanceof RelationshipTargetStep relationship) {
+                ingestRelationship(relationship, isDisjoint);
+            } else {
+                throw new IllegalArgumentException("Unsupported step: " + importStep);
             }
         }
     }
