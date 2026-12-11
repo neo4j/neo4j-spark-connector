@@ -27,7 +27,6 @@ import org.apache.spark.sql.sources.GreaterThan
 import org.apache.spark.sql.sources.LessThanOrEqual
 import org.apache.spark.sql.types.StructType
 import org.neo4j.caniuse.Neo4j
-import org.neo4j.spark.service.SchemaService
 import org.neo4j.spark.util._
 
 class Neo4jMicroBatchReader(
@@ -39,14 +38,13 @@ class Neo4jMicroBatchReader(
 ) extends MicroBatchStream
     with Logging {
 
-  private val driverCache = new DriverCache(neo4jOptions.connection)
-
-  private lazy val scriptResult = {
-    val schemaService = new SchemaService(neo4j, neo4jOptions, driverCache)
-    val scriptResult = schemaService.execute(neo4jOptions.script.toIndexedSeq)
-    schemaService.close()
-    scriptResult
-  }
+  private lazy val scriptResult = Neo4jUtil.callSchemaService(
+    neo4j,
+    neo4jOptions,
+    jobId,
+    Array.empty[Filter],
+    { schemaService => schemaService.execute(neo4jOptions.script.toIndexedSeq) }
+  )
 
   private var filters: Array[Filter] = Array.empty[Filter]
 
@@ -77,9 +75,7 @@ class Neo4jMicroBatchReader(
       .toArray
   }
 
-  override def stop(): Unit = {
-    driverCache.close()
-  }
+  override def stop(): Unit = {}
 
   override def latestOffset(): Offset = {
     val offsetValue = Neo4jUtil.callSchemaService[Option[Long]](

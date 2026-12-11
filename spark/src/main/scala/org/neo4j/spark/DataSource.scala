@@ -75,9 +75,7 @@ class DataSource extends TableProvider
 
   private def getNeo4jInfo(options: Neo4jDriverOptions): Neo4j = {
     if (neo4j == null) {
-      val driverCache = new DriverCache(options)
-      neo4j = Using.resource(driverCache)(cache => {
-        val driver = cache.getOrCreate()
+      neo4j = Using.resource(options.createDriver())(driver => {
         try {
           Neo4jDetector.INSTANCE.detect(driver)
         } catch {
@@ -104,7 +102,7 @@ class DataSource extends TableProvider
     }
     val neo4jOpts = getNeo4jOptions(caseInsensitiveStringMapNeo4jOptions)
     val neo4jInfo = getNeo4jInfo(neo4jOpts.connection)
-    new Neo4jTable(neo4jInfo, schema, neo4jOpts, jobId, SparkSession.getActiveSession)
+    new Neo4jTable(neo4jInfo, schema, neo4jOpts, jobId)
   }
 
   override def shortName(): String = "neo4j"

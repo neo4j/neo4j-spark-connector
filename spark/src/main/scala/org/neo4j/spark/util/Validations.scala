@@ -35,6 +35,7 @@ import java.util.Collections
 import java.util.Locale
 
 import scala.jdk.CollectionConverters.MapHasAsJava
+import scala.util.Using
 
 object Validations {
   def validate(validations: Validation*): Unit = validations.foreach(_.validate())
@@ -177,13 +178,7 @@ case class ValidateSparkMinVersion(supportedVersions: String*) extends Validatio
 case class ValidateConnection(neo4jOptions: Neo4jOptions, jobId: String) extends Validation {
 
   override def validate(): Unit = {
-    var driverCache: DriverCache = null
-    try {
-      driverCache = new DriverCache(neo4jOptions.connection)
-      driverCache.getOrCreate().verifyConnectivity()
-    } finally {
-      Neo4jUtil.closeSafely(driverCache)
-    }
+    Using.resource(neo4jOptions.connection.createDriver())(_.verifyConnectivity())
   }
 }
 
@@ -240,8 +235,8 @@ case class ValidateWrite(
       neo4jOptions.session.accessMode == AccessMode.READ,
       s"Mode READ not supported for Data Source writer"
     )
-    val cache = new DriverCache(neo4jOptions.connection)
-    val schemaService = new SchemaService(neo4j, neo4jOptions, cache)
+    val driver = neo4jOptions.connection.createDriver()
+    val schemaService = new SchemaService(neo4j, neo4jOptions, driver)
     try {
       ValidateConnection(neo4jOptions, jobId).validate()
       ValidateSchemaMetadataWrite(neo4jOptions, saveMode).validate()
@@ -285,7 +280,7 @@ case class ValidateWrite(
       )
     } finally {
       schemaService.close()
-      cache.close()
+      driver.close()
     }
   }
 }
@@ -293,8 +288,8 @@ case class ValidateWrite(
 case class ValidateRead(neo4j: Neo4j, neo4jOptions: Neo4jOptions, jobId: String) extends Validation {
 
   override def validate(): Unit = {
-    val cache = new DriverCache(neo4jOptions.connection)
-    val schemaService = new SchemaService(neo4j, neo4jOptions, cache)
+    val driver = neo4jOptions.connection.createDriver()
+    val schemaService = new SchemaService(neo4j, neo4jOptions, driver)
     try {
       ValidateConnection(neo4jOptions, jobId).validate()
 
@@ -371,7 +366,7 @@ case class ValidateRead(neo4j: Neo4j, neo4jOptions: Neo4jOptions, jobId: String)
       )
     } finally {
       schemaService.close()
-      cache.close()
+      driver.close()
     }
   }
 }
@@ -490,8 +485,8 @@ case class ValidateGdsMetadata(neo4jGdsMetadata: Neo4jGdsMetadata) extends Valid
 case class ValidateReadStreaming(neo4j: Neo4j, neo4jOptions: Neo4jOptions, jobId: String) extends Validation {
 
   override def validate(): Unit = {
-    val cache = new DriverCache(neo4jOptions.connection)
-    val schemaService = new SchemaService(neo4j, neo4jOptions, cache)
+    val driver = neo4jOptions.connection.createDriver()
+    val schemaService = new SchemaService(neo4j, neo4jOptions, driver)
     try {
       ValidationUtil.isTrue(
         neo4jOptions.partitions == 1,
@@ -517,7 +512,7 @@ case class ValidateReadStreaming(neo4j: Neo4j, neo4jOptions: Neo4jOptions, jobId
       }
     } finally {
       schemaService.close()
-      cache.close()
+      driver.close()
     }
   }
 }
