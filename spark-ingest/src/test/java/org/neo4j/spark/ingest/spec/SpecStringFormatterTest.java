@@ -129,7 +129,6 @@ public class SpecStringFormatterTest {
         record TestCase(String name, NodeTargetStep node, String expected) {}
 
         var cases = List.of(
-                new TestCase("null node", null, ""),
                 new TestCase("simple node", node(List.of("Person")), "(:Person)"),
                 new TestCase("composite labels node", node(List.of("Person", "Employee")), "(:Person:Employee)"));
 
@@ -145,7 +144,6 @@ public class SpecStringFormatterTest {
         record TestCase(String name, RelationshipTargetStep relationship, String expected) {}
 
         var cases = List.of(
-                new TestCase("null relationship", null, ""),
                 new TestCase(
                         "simple relationship",
                         relationship("WORKS_FOR", List.of("Person"), List.of("Company")),

@@ -39,13 +39,11 @@ public final class SpecStringFormatter {
     }
 
     public static String formatRelationshipPattern(RelationshipTargetStep relationship) {
-        if (relationship == null) return "";
         return formatNodePattern(relationship.startNode()) + "-[:" + relationship.type() + "]->"
                 + formatNodePattern(relationship.endNode());
     }
 
     public static String formatNodePattern(NodeTargetStep node) {
-        if (node == null) return "";
         return "(" + formatLabels(node.labels()) + ")";
     }
 
