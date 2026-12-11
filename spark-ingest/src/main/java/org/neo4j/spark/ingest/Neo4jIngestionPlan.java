@@ -31,7 +31,7 @@ import org.neo4j.importer.v1.targets.PropertyMapping;
 import org.neo4j.spark.ingest.planner.DiagonalPartitionPlanner;
 import org.neo4j.spark.ingest.planner.PartitionPlanner;
 import org.neo4j.spark.ingest.planner.RoundRobinPartitionPlanner;
-import org.neo4j.spark.ingest.utils.SpecToSparkUtils;
+import org.neo4j.spark.ingest.spec.SpecStringFormatter;
 
 public class Neo4jIngestionPlan {
     private final Map<String, String> configuration;
@@ -85,20 +85,21 @@ public class Neo4jIngestionPlan {
 
     private void ingestNode(NodeTargetStep node) {
         SparkSession.setActiveSession(spark);
-        spark.sparkContext().setCallSite("Neo4j Ingestion " + SpecToSparkUtils.getNodePattern(node));
+        spark.sparkContext().setCallSite("Neo4j Ingestion " + SpecStringFormatter.formatNodePattern(node));
 
         applyConfigurationOptions(
                         datasets.get(node.sourceName()).repartition(workers).write())
-                .mode(SpecToSparkUtils.writeMode(node.writeMode()))
+                .mode(SpecStringFormatter.formatWriteMode(node.writeMode()))
                 .format(FORMAT)
-                .option("labels", SpecToSparkUtils.getLabels(node.labels()))
-                .option("node.keys", SpecToSparkUtils.getKeys(node.keyProperties()))
+                .option("labels", SpecStringFormatter.formatLabels(node.labels()))
+                .option("node.keys", SpecStringFormatter.formatKeys(node.keyProperties()))
                 .save();
     }
 
     private void ingestRelationship(RelationshipTargetStep relationship, boolean isDisjoint) {
         SparkSession.setActiveSession(spark);
-        spark.sparkContext().setCallSite("Neo4j Ingestion " + SpecToSparkUtils.getRelationshipPattern(relationship));
+        spark.sparkContext()
+                .setCallSite("Neo4j Ingestion " + SpecStringFormatter.formatRelationshipPattern(relationship));
 
         // note: these are arrays because we assume composite keys
         var startColumns = relationship.startNode().keyProperties().stream()
@@ -131,24 +132,30 @@ public class Neo4jIngestionPlan {
     }
 
     private void ingestRelationshipWave(DataFrameWriter<Row> waveWriter, RelationshipTargetStep relationship) {
-        var sourceLabels = SpecToSparkUtils.getLabels(relationship.startNode().labels());
-        var sourceKeys = SpecToSparkUtils.getKeys(relationship.startNode().keyProperties());
-        var targetLabels = SpecToSparkUtils.getLabels(relationship.endNode().labels());
-        var targetKeys = SpecToSparkUtils.getKeys(relationship.endNode().keyProperties());
+        var sourceLabels =
+                SpecStringFormatter.formatLabels(relationship.startNode().labels());
+        var sourceKeys = SpecStringFormatter.formatKeys(relationship.startNode().keyProperties());
+        var targetLabels =
+                SpecStringFormatter.formatLabels(relationship.endNode().labels());
+        var targetKeys = SpecStringFormatter.formatKeys(relationship.endNode().keyProperties());
 
         var dfw = applyConfigurationOptions(waveWriter)
-                .mode(SpecToSparkUtils.writeMode(relationship.writeMode()))
+                .mode(SpecStringFormatter.formatWriteMode(relationship.writeMode()))
                 .format(FORMAT)
                 .option("relationship", relationship.type())
                 .option("relationship.source.labels", sourceLabels)
                 .option("relationship.source.node.keys", sourceKeys)
-                .option("relationship.source.save.mode", SpecToSparkUtils.nodeMatchMode(relationship.nodeMatchMode()))
+                .option(
+                        "relationship.source.save.mode",
+                        SpecStringFormatter.formatNodeMatchMode(relationship.nodeMatchMode()))
                 .option("relationship.target.labels", targetLabels)
                 .option("relationship.target.node.keys", targetKeys)
-                .option("relationship.target.save.mode", SpecToSparkUtils.nodeMatchMode(relationship.nodeMatchMode()));
+                .option(
+                        "relationship.target.save.mode",
+                        SpecStringFormatter.formatNodeMatchMode(relationship.nodeMatchMode()));
 
-        var relationshipKeys = SpecToSparkUtils.getKeys(relationship.keyProperties());
-        var relationshipProperties = SpecToSparkUtils.getProperties(relationship.nonKeyProperties());
+        var relationshipKeys = SpecStringFormatter.formatKeys(relationship.keyProperties());
+        var relationshipProperties = SpecStringFormatter.formatProperties(relationship.nonKeyProperties());
 
         if (!relationshipKeys.isBlank()) {
             dfw = dfw.option("relationship.keys", relationshipKeys);

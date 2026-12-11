@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.neo4j.spark.ingest.utils;
+package org.neo4j.spark.ingest.spec;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -24,38 +24,34 @@ import org.neo4j.importer.v1.targets.NodeMatchMode;
 import org.neo4j.importer.v1.targets.PropertyMapping;
 import org.neo4j.importer.v1.targets.WriteMode;
 
-public final class SpecToSparkUtils {
+public final class SpecStringFormatter {
 
-    private SpecToSparkUtils() {}
-
-    public static String getLabels(List<String> labels) {
-        return labels.isEmpty() ? "" : ":" + String.join(":", labels);
-    }
-
-    public static String getKeys(List<PropertyMapping> keys) {
+    public static String formatKeys(List<PropertyMapping> keys) {
         return keys.stream()
                 .map(key -> key.getSourceField() + ":" + key.getTargetProperty())
                 .collect(Collectors.joining(","));
     }
 
-    public static String getProperties(List<PropertyMapping> properties) {
+    public static String formatProperties(List<PropertyMapping> properties) {
         return properties.stream()
                 .map(key -> key.getSourceField() + ":" + key.getTargetProperty())
                 .collect(Collectors.joining(","));
     }
 
-    public static String getNodePattern(NodeTargetStep node) {
-        if (node == null) return "";
-        return "(" + getLabels(node.labels()) + ")";
+    public static String formatRelationshipPattern(RelationshipTargetStep relationship) {
+        return formatNodePattern(relationship.startNode()) + "-[:" + relationship.type() + "]->"
+                + formatNodePattern(relationship.endNode());
     }
 
-    public static String getRelationshipPattern(RelationshipTargetStep relationship) {
-        if (relationship == null) return "";
-        return getNodePattern(relationship.startNode()) + "-[:" + relationship.type() + "]->"
-                + getNodePattern(relationship.endNode());
+    public static String formatNodePattern(NodeTargetStep node) {
+        return "(" + formatLabels(node.labels()) + ")";
     }
 
-    public static String writeMode(WriteMode writeMode) {
+    public static String formatLabels(List<String> labels) {
+        return labels.isEmpty() ? "" : ":" + String.join(":", labels);
+    }
+
+    public static String formatWriteMode(WriteMode writeMode) {
         if (writeMode == null) return "Overwrite";
         return switch (writeMode) {
             case CREATE -> "Append";
@@ -63,7 +59,7 @@ public final class SpecToSparkUtils {
         };
     }
 
-    public static String nodeMatchMode(NodeMatchMode nodeMatchMode) {
+    public static String formatNodeMatchMode(NodeMatchMode nodeMatchMode) {
         if (nodeMatchMode == null) return "Match";
         return switch (nodeMatchMode) {
             case MATCH -> "Match";
