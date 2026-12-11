@@ -1,0 +1,5 @@
+# keep this alphabetically sorted
+org.neo4j.spark.ingest.validation.NoActionsValidator
+org.neo4j.spark.ingest.validation.NoCustomQueryTargetsValidator
+org.neo4j.spark.ingest.validation.NoTargetDependenciesValidator
+org.neo4j.spark.ingest.validation.OnlySparkSourcesValidator

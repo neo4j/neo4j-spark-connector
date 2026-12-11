@@ -69,17 +69,12 @@ public class Neo4jIngestionPlan {
                 ingestNode(node);
             } else if (importStep instanceof RelationshipTargetStep relationship) {
                 ingestRelationship(relationship, isDisjoint);
-            } else {
-                throw new IllegalArgumentException("Unsupported step: " + importStep);
             }
         }
     }
 
     private void indexSource(SourceStep sourceStep) {
-        if (!(sourceStep.source() instanceof SparkSource sparkSource)) {
-            throw new IllegalArgumentException("Unsupported source: " + sourceStep.name());
-        }
-
+        var sparkSource = (SparkSource) sourceStep.source();
         datasets.put(sparkSource.getName(), sparkSource.getData());
     }
 
