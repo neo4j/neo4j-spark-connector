@@ -6,7 +6,7 @@ permissions:
   pull-requests: write
 
 on:
-  pull_request_target:
+  pull_request:
     branches:
       - '6.0'
       - '5.0'
@@ -20,12 +20,20 @@ on:
 
 jobs:
   teardown-docs:
+    # This workflow runs on `pull_request`, so it only has the secrets it needs (the Surge
+    # and PR comment tokens) for PRs from branches in this repository. Pull requests from
+    # forks, and from Dependabot, run without those secrets, so skip them instead of failing.
+    # Their previews are not torn down here; the scheduled clean-up of previews whose PRs are
+    # closed removes them.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f #v6
         with:
-          node-version: lts/*
+          node-version: 24.22.1
 
       - id: get-deploy-url
         env:
@@ -36,17 +44,38 @@ jobs:
           deployurl=$ORG-$REPO-$DEPLOYID.surge.sh
           echo "deploy-url=$deployurl" >> $GITHUB_OUTPUT
 
+      # Not every closed PR has a live preview to tear down - a PR that never triggered
+      # (or has not yet finished) a deploy would otherwise make `surge teardown` fail on
+      # a domain that was never deployed. Check the deployment actually exists first,
+      # and skip the rest of the job when it does not.
+      - id: check-deploy
+        name: Check for an existing preview deployment
+        shell: bash
+        env:
+          DEPLOY_URL: ${{ steps.get-deploy-url.outputs.deploy-url }}
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$DEPLOY_URL" || echo "000")
+          echo "Deployment check for https://$DEPLOY_URL returned HTTP $status"
+          if [ "$status" = "200" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Teardown documentation
+        if: steps.check-deploy.outputs.exists == 'true'
         shell: bash
         env:
           SURGE_TOKEN: "${{ secrets.DOCS_SURGE_TOKEN }}"
           DEPLOY_URL: ${{ steps.get-deploy-url.outputs.deploy-url }}
         run: |
-          npm install -g surge
+          # install only a surge release that is at least 7 days old
+          npm install -g surge --min-release-age=7
           surge teardown $DEPLOY_URL --token "$SURGE_TOKEN"
 
       - name: Comment on PR
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 #v3.0.5
+        if: steps.check-deploy.outputs.exists == 'true'
+        uses: marocchino/sticky-pull-request-comment@70d2764d1a7d5d9560b100cbea0077fc8f633987 #v3
         with:
           number: ${{ github.event.pull_request.number }}
           header: docs-pr-changes
@@ -55,4 +84,4 @@ jobs:
 
             The preview documentation has now been torn down - reopening this PR will republish it.
           GITHUB_TOKEN: ${{ secrets.DOCS_PR_COMMENT_TOKEN }}
-
+      

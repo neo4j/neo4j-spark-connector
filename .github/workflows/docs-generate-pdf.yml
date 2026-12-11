@@ -1,0 +1,74 @@
+name: "Generate PDF"
+run-name: "Generate PDF${{ inputs.docset-path && format(' of {0}', inputs.docset-path) || '' }} from ${{ inputs.build-ref || github.ref_name }} for ${{ inputs.publish-env }}"
+
+permissions:
+  contents: read
+
+# Builds and publishes a PDF for the dev or prod environment.
+# Although this workflow has a workflow_dispatch, it should not be run manually. Instead, run the
+# docs-trigger-builds workflow to generate any publishable outputs.
+#
+# build-ref is the branch to build, for the PDF of a version branch. The trigger runs this from
+# the dev or prod branch, which docs-publish checks, and puts the version branch in build-ref.
+# When no value is provided, the branch this workflow runs on is built.
+on:
+  workflow_dispatch:
+    inputs:
+      publish-env:
+        description: "The environment to publish to"
+        type: choice
+        required: true
+        options:
+        - dev
+        - prod
+      build-ref:
+        description: "The branch to build. Leave blank to build the branch this workflow runs on."
+        type: string
+        required: false
+        default: ''
+      docset-path:
+        description: "For a repository with several docsets: the folder of the one docset to build a PDF for, for example java-manual. Set by the trigger. Blank for a repository with one docset."
+        type: string
+        required: false
+        default: ''
+      shared-paths:
+        description: "Comma-separated folders the docset depends on, for example common-content. Set by the trigger, and only with docset-path."
+        type: string
+        required: false
+        default: ''
+
+jobs:
+
+  docs-build-pdf:
+    name: Generate PDF
+    uses: neo4j/docs-tools/.github/workflows/reusable-docs-pdf-build.yml@v2
+    with:
+      build-ref: ${{ inputs.build-ref || github.ref_name }}
+      fetch-depth: 0
+      publish-env: ${{ inputs.publish-env }}
+      docset-path: ${{ inputs.docset-path }}
+      shared-paths: ${{ inputs.shared-paths }}
+      docs-dir: 'docs'
+
+  # Hand off to docs-publish to publish the PDF. The docset and version
+  # come from docs-build-pdf, which reads them from the build path of the PDF.
+  publish-pdf:
+    name: Publish PDF
+    needs: docs-build-pdf
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish to ${{ inputs.publish-env }}
+        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 #v4
+        with:
+          token: ${{ secrets.DOCS_DISPATCH_TOKEN }}
+          repository: neo4j/docs-publish
+          event-type: publish-pdf
+          client-payload: |-
+            {
+              "org": "${{ github.repository_owner }}",
+              "repo": "${{ github.event.repository.name }}",
+              "run_id": "${{ github.run_id }}",
+              "publish_env": "${{ inputs.publish-env }}",
+              "docset": "${{ needs.docs-build-pdf.outputs.docset }}",
+              "version": "${{ needs.docs-build-pdf.outputs.version }}"
+            }
