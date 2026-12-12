@@ -7,10 +7,22 @@ This page lists the environment requirements for each version of the connector.
 
 These are the current actively developed connector versions and their respective requirements.
 
+[NOTE]
+====
+Spark 4.0, 4.1, and 4.2 support is compatibility support only.
+The connector runs in these environments, but it does not support any new Spark features or data types introduced in Spark 4.0, 4.1, 4.2, or 4.3, such as the `GEOMETRY`, `GEOGRAPHY`, and `VARIANT` types.
+====
+
 .Compatibility table
 [cols="1,1,1,2,4"]
 |===
 | Spark | Connector | Scala | Python | Maven Artifact
+
+|*4.2*
+|6.2.0
+|2.13
+|3.14, 3.13, 3.12, 3.11, 3.10
+|`org.neo4j.connectors:spark:6.2.0-s_2.13`
 
 |*4.1*
 |6.1.2
