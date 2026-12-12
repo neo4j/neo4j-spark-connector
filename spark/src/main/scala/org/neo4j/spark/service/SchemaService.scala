@@ -742,7 +742,7 @@ class SchemaService(
     session.executeWrite(
       tx => {
         properties
-          // map columns are flattened into `column.key` properties, so the column itself is never a property
+          // maps are not supported for Cypher type constraints, skip creating them
           .filter(t => struct.exists(f => f.name == t._1 && !f.dataType.isInstanceOf[MapType]))
           .map(t => {
             val field = struct.find(f => f.name == t._1).get

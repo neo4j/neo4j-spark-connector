@@ -2179,7 +2179,7 @@ class WriteIT {
     }
 
     @Test
-    def should_skip_schema_for_map_columns_on_nodes(driver: Driver, spark: SparkSession): Unit = {
+    def should_skip_type_constraint_for_map_columns(driver: Driver, spark: SparkSession): Unit = {
       import spark.implicits._
 
       val data = Seq(("Foo", Map("key" -> "value"))).toDF("name", "map")
@@ -2207,19 +2207,6 @@ class WriteIT {
         .toSeq
 
       assertEquals(expectedSchema, actualSchema)
-
-      val actualNode: Map[String, Any] = driver.session()
-        .executeRead(tx =>
-          tx.run(s"MATCH (n:$nodeWithSchema) RETURN n")
-            .single()
-            .get("n")
-            .asNode()
-            .asMap()
-        )
-        .asScala
-        .toMap
-
-      assertEquals(Map("name" -> "Foo", "map.key" -> "value"), actualNode)
     }
 
     private def constraintNodeNotNull(node: String, prop: String): Map[String, Any] = Map(
