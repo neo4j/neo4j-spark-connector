@@ -18,6 +18,7 @@ val df = spark.read
   .option("schema.strategy", "string")
   .option("query", "MATCH (n:Person) WITH n LIMIT 2 RETURN id(n) as id, n.age as age")
   .load()
+spark.stop()
 ----
 
 This strategy is useful when property types may differ, for example when a property accepts both number and string values.
@@ -43,6 +44,7 @@ spark.read.format("org.neo4j.spark.DataSource")
   .schema(userSchema)
   .option("query", "MATCH (n:Person) WITH n LIMIT 2 RETURN id(n) as id, n.age as age")
   .load()
+spark.stop()
 ----
 
 The user-defined schema only works if all the values of a property can be converted to the desired type.

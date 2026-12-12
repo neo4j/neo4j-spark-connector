@@ -16,14 +16,18 @@ import org.apache.spark.sql.{SaveMode, SparkSession}
 
 val spark = SparkSession.builder().getOrCreate()
 
-val df = (spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://localhost:7687")
-  .option("authentication.basic.username", "neo4j")
-  .option("authentication.basic.password", "letmein!")
-  .option("labels", ":Person")
-  .load())
+try {
+  val df = (spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://localhost:7687")
+    .option("authentication.basic.username", "neo4j")
+    .option("authentication.basic.password", "letmein!")
+    .option("labels", ":Person")
+    .load())
 
-df.where("name = 'John Doe'").where("age = 32").show()
+  df.where("name = 'John Doe'").where("age = 32").show()
+} finally {
+  spark.stop()
+}
 ----
 The conditions are automatically joined with an `AND` operator.
 
@@ -55,23 +59,27 @@ You can manually disable the PushdownAggregate support using the `pushdown.aggre
 import org.apache.spark.sql.{SaveMode, SparkSession}
 val spark = SparkSession.builder().getOrCreate()
 
-(spark.read.format("org.neo4j.spark.DataSource")
-  .option("url", "neo4j://localhost:7687")
-  .option("authentication.basic.username", "neo4j")
-  .option("authentication.basic.password", "letmein!")
-  .option("relationship", "BOUGHT")
-  .option("relationship.source.labels", "Person")
-  .option("relationship.target.labels", "Product")
-  .load
-  .createTempView("BOUGHT"))
+try {
+  (spark.read.format("org.neo4j.spark.DataSource")
+    .option("url", "neo4j://localhost:7687")
+    .option("authentication.basic.username", "neo4j")
+    .option("authentication.basic.password", "letmein!")
+    .option("relationship", "BOUGHT")
+    .option("relationship.source.labels", "Person")
+    .option("relationship.target.labels", "Product")
+    .load
+    .createTempView("BOUGHT"))
 
 
-val df = spark.sql(
-  """SELECT `source.fullName`, MAX(`target.price`) AS max, MIN(`target.price`) AS min
-    |FROM BOUGHT
-    |GROUP BY `source.fullName`""".stripMargin)
+  val df = spark.sql(
+    """SELECT `source.fullName`, MAX(`target.price`) AS max, MIN(`target.price`) AS min
+      |FROM BOUGHT
+      |GROUP BY `source.fullName`""".stripMargin)
 
-df.show()
+  df.show()
+} finally {
+  spark.stop()
+}
 ----
 The `MAX` and `MIN` operators are applied directly on Neo4j.
 
@@ -99,20 +107,24 @@ You can manually disable the `PushdownLimit` support using the `pushdown.limit.e
 import org.apache.spark.sql.{SaveMode, SparkSession}
 val spark = SparkSession.builder().getOrCreate()
 
-val df = (spark.read
-      .format("org.neo4j.spark.DataSource")
-      .option("url", "neo4j://localhost:7687")
-      .option("authentication.basic.username", "neo4j")
-      .option("authentication.basic.password", "letmein!")
-      .option("relationship", "BOUGHT")
-      .option("relationship.source.labels", "Person")
-      .option("relationship.target.labels", "Product")
-      .load
-      .select("`target.name`", "`target.id`")
-      .limit(10))
+try {
+  val df = (spark.read
+        .format("org.neo4j.spark.DataSource")
+        .option("url", "neo4j://localhost:7687")
+        .option("authentication.basic.username", "neo4j")
+        .option("authentication.basic.password", "letmein!")
+        .option("relationship", "BOUGHT")
+        .option("relationship.source.labels", "Person")
+        .option("relationship.target.labels", "Product")
+        .load
+        .select("`target.name`", "`target.id`")
+        .limit(10))
 
 
-df.show()
+  df.show()
+} finally {
+  spark.stop()
+}
 ----
 
 The `limit` value will be pushed down to Neo4j.
@@ -142,21 +154,25 @@ You can manually disable the `PushDownTopN` support using the `pushdown.topN.ena
 import org.apache.spark.sql.{SaveMode, SparkSession}
 val spark = SparkSession.builder().getOrCreate()
 
-val df = (spark.read
-      .format("org.neo4j.spark.DataSource")
-      .option("url", "neo4j://localhost:7687")
-      .option("authentication.basic.username", "neo4j")
-      .option("authentication.basic.password", "letmein!")
-      .option("relationship", "BOUGHT")
-      .option("relationship.source.labels", "Person")
-      .option("relationship.target.labels", "Product")
-      .load
-      .select("`target.name`", "`target.id`")
-      .sort(col("`target.name`").desc)
-      .limit(10))
+try {
+  val df = (spark.read
+        .format("org.neo4j.spark.DataSource")
+        .option("url", "neo4j://localhost:7687")
+        .option("authentication.basic.username", "neo4j")
+        .option("authentication.basic.password", "letmein!")
+        .option("relationship", "BOUGHT")
+        .option("relationship.source.labels", "Person")
+        .option("relationship.target.labels", "Product")
+        .load
+        .select("`target.name`", "`target.id`")
+        .sort(col("`target.name`").desc)
+        .limit(10))
 
 
-df.show()
+  df.show()
+} finally {
+  spark.stop()
+}
 ----
 
 The `limit` value will be pushed down to Neo4j.
@@ -174,13 +190,17 @@ import org.apache.spark.sql.{SaveMode, SparkSession}
 
 val spark = SparkSession.builder().getOrCreate()
 
-val df = (spark.read.format("org.neo4j.spark.DataSource")
-        .option("url", "neo4j://localhost:7687")
-        .option("authentication.basic.username", "neo4j")
-        .option("authentication.basic.password", "letmein!")
-        .option("labels", "Person")
-        .option("partitions", "5")
-        .load())
+try {
+  val df = (spark.read.format("org.neo4j.spark.DataSource")
+          .option("url", "neo4j://localhost:7687")
+          .option("authentication.basic.username", "neo4j")
+          .option("authentication.basic.password", "letmein!")
+          .option("labels", "Person")
+          .option("partitions", "5")
+          .load())
+} finally {
+  spark.stop()
+}
 ----
 
 This means that if the total count of the nodes with label `Person` into Neo4j is 100 we are creating 5

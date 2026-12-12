@@ -110,6 +110,7 @@ df = spark.read \
     .option("type.conversion", "legacy") \
     .option("labels", "Person") \
     .load()
+spark.stop()
 ----
 +
 * If you want the new behavior (recommended), leave `type.conversion` at its default value of `default` and review xref:types.adoc[] to confirm how your timestamp, interval, and byte-array columns are now mapped.
