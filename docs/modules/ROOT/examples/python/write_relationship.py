@@ -59,6 +59,7 @@ def nativeStrategy():
         .option("relationship.target.labels", ":Product")
         .save()
     )
+    spark.stop()
     # end::code-native[]
 
 
@@ -110,6 +111,7 @@ def keysStrategy():
         .option("relationship.properties", "quantity,order")
         .save()
     )
+    spark.stop()
     # end::code-keys[]
 
 
@@ -163,6 +165,7 @@ def matchMode():
         .option("relationship.properties", "quantity,order")
         .save()
     )
+    spark.stop()
     # end::code-match[]
 
 
@@ -216,6 +219,7 @@ def overwriteMode():
         .option("relationship.properties", "quantity,order")
         .save()
     )
+    spark.stop()
     # end::code-overwrite[]
 
 
@@ -269,6 +273,7 @@ def overwriteModeNodeRel():
         .option("relationship.properties", "quantity,order")
         .save()
     )
+    spark.stop()
 
 
 # end::code-overwrite-node-rel[]

@@ -27,6 +27,7 @@ def nodesMapFalse() = {
         .load()
 
     df.show()
+    spark.stop()
     // end::code-nodes-map-false[]
 }
 
@@ -42,6 +43,7 @@ def nodesMapTrue() = {
 
     // Use `false` to print the whole DataFrame
     df.show(false)
+    spark.stop()
     // end::code-nodes-map-true[]
 }
 
@@ -56,6 +58,7 @@ def nodesMapFalseFilter() = {
         .load()
 
     df.where("`source.id` > 1").show()
+    spark.stop()
     // end::code-nodes-map-false-filter[]
 }
 
@@ -71,6 +74,7 @@ def nodesMapTrueFilter() = {
 
     // Use `false` to print the whole DataFrame
     df.where("`<source>`.`id` > 1").show(false)
+    spark.stop()
     // end::code-nodes-map-true-filter[]
 }
 
