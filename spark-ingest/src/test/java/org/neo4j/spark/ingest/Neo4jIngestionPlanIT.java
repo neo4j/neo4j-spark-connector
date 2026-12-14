@@ -16,10 +16,11 @@
  */
 package org.neo4j.spark.ingest;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.io.InputStreamReader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -93,10 +94,12 @@ class Neo4jIngestionPlanIT {
         connectorOptions.put("authentication.basic.password", NEO4J.getAdminPassword());
         connectorOptions.put("batch.size", "15"); // creates tons of deadlock opportunities (there won't be any though)
 
-        try (var importSpecFile = getClass().getResourceAsStream("/specs/fruteria.yaml")) {
-            var spec = new String(importSpecFile.readAllBytes(), StandardCharsets.UTF_8);
-            var plan = Neo4jIngestionApi.plan(SPARK, sources, spec, connectorOptions);
-            plan.ingest(false);
+        try (var stream = getClass().getResourceAsStream("/specs/fruteria.yaml")) {
+            assertThat(stream).isNotNull();
+            try (var spec = new InputStreamReader(stream, UTF_8)) {
+                Neo4jIngestionPlan plan = Neo4jIngestionApi.plan(SPARK, sources, spec, connectorOptions);
+                plan.ingest(false);
+            }
         }
 
         assertThat(countNodeOfLabel("Customer")).isEqualTo(500);
