@@ -229,6 +229,33 @@ class SchemaServiceTSE extends SparkConnectorScalaBaseTSE {
     assertEquals(StructType(wantFields), gotSchema)
   }
 
+  @Test
+  def testValidateQueryUsesCypherVersionWhenDefaultLanguageIsCypher5(): Unit = {
+    use(SparkConnectorScalaSuiteIT.session("system")) {
+      session =>
+        session.run("CREATE OR REPLACE DATABASE neo4j DEFAULT LANGUAGE CYPHER 5 WAIT 30 seconds")
+          .consume()
+    }
+    initTest("CREATE (:Host {ip: '10.0.0.1'})")
+    val neo4jOptions = new Neo4jOptions(Map(
+      Neo4jOptions.URL -> SparkConnectorScalaSuiteIT.server.getBoltUrl,
+      Neo4jOptions.CYPHER_VERSION -> "25"
+    ))
+    val driverCache = new DriverCache(neo4jOptions.connection)
+    val schemaService = new SchemaService(neo4j, neo4jOptions, driverCache)
+    try {
+      // Cypher 25 only: fails under the database default (Cypher 5) unless the EXPLAIN carries the preamble
+      val error = schemaService.validateQuery(
+        "MATCH (n:Host) LET x = n.ip RETURN x",
+        new java.util.HashMap[String, AnyRef]()
+      )
+      assertEquals("", error)
+    } finally {
+      schemaService.close()
+      driverCache.close()
+    }
+  }
+
   private def getExpectedStructType(structFields: Seq[StructField]): StructType = {
     val additionalFields: Seq[StructField] = Seq(
       StructField(Neo4jUtil.INTERNAL_LABELS_FIELD, DataTypes.createArrayType(DataTypes.StringType), nullable = true),
