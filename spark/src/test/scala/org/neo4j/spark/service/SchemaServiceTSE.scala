@@ -20,6 +20,7 @@ import org.apache.spark.sql.types.DataTypes
 import org.apache.spark.sql.types.StructField
 import org.apache.spark.sql.types.StructType
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.neo4j.driver.TransactionContext
@@ -231,6 +232,8 @@ class SchemaServiceTSE extends SparkConnectorScalaBaseTSE {
 
   @Test
   def testValidateQueryUsesCypherVersionWhenDefaultLanguageIsCypher5(): Unit = {
+    // Cypher 25 and DEFAULT LANGUAGE are not available on Neo4j 5.x
+    assumeTrue(neo4j.getCypherVersions.contains("25"), "Neo4j server does not support Cypher 25")
     use(SparkConnectorScalaSuiteIT.session("system")) {
       session =>
         session.run("CREATE OR REPLACE DATABASE neo4j DEFAULT LANGUAGE CYPHER 5 WAIT 30 seconds")
