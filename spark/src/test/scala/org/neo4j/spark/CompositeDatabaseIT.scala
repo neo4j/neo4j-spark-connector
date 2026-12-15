@@ -16,11 +16,13 @@
  */
 package org.neo4j.spark
 
+import org.apache.spark.sql.SaveMode
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.Test
 import org.neo4j.cypherdsl.parser.UnsupportedCypherException
 import org.neo4j.driver.QueryConfig
+import org.neo4j.driver.exceptions.ClientException
 import org.neo4j.spark.testsupport.Neo4jExtensions.DriverExtensions
 import org.neo4j.spark.testsupport.SparkConnectorScalaSuiteIT
 
@@ -31,22 +33,23 @@ class CompositeDatabaseIT extends SparkConnectorScalaSuiteIT {
   @Test
   def rejects_composite_database_query_that_neo4j_accepts(): Unit = {
     try {
-      driver.createOrReplaceDatabase("conn272data")
-      runSystemQuery("CREATE COMPOSITE DATABASE conn272composite IF NOT EXISTS")
-      runSystemQuery("CREATE ALIAS conn272composite.fabric FOR DATABASE conn272data")
+      driver.createOrReplaceDatabase("db0")
+      runSystemQuery("CREATE COMPOSITE DATABASE compositeDb IF NOT EXISTS")
+      runSystemQuery("CREATE ALIAS compositeDb.data FOR DATABASE db0")
       driver.executableQuery("CREATE (:Person {name: 'Alice'})")
-        .withConfig(QueryConfig.builder().withDatabase("conn272data").build())
+        .withConfig(QueryConfig.builder().withDatabase("db0").build())
         .execute()
 
       val query = """CALL {
-                    |  USE conn272composite.fabric
+                    |  USE compositeDb.data
                     |  MATCH (p:Person)
                     |  RETURN p.name AS name
                     |}
                     |RETURN name
                     |""".stripMargin
+
       val directResult = driver.executableQuery(query)
-        .withConfig(QueryConfig.builder().withDatabase("conn272composite").build())
+        .withConfig(QueryConfig.builder().withDatabase("compositeDb").build())
         .execute()
         .records()
       assertThat(directResult.get(0).get("name").asString()).isEqualTo("Alice")
@@ -55,15 +58,55 @@ class CompositeDatabaseIT extends SparkConnectorScalaSuiteIT {
         .isThrownBy(() =>
           SparkConnectorScalaSuiteIT.ss.read.format(classOf[DataSource].getName)
             .option("url", SparkConnectorScalaSuiteIT.server.getBoltUrl)
-            .option("database", "conn272composite")
+            .option("database", "compositeDb")
             .option("query", query)
             .load()
         )
         .withMessageContaining("You used one Cypher construct not yet supported by the Cypher-DSL")
     } finally {
-      runSystemQuery("DROP ALIAS conn272composite.fabric FOR DATABASE")
-      runSystemQuery("DROP COMPOSITE DATABASE conn272composite IF EXISTS")
-      driver.dropDatabase("conn272data")
+      runSystemQuery("DROP ALIAS compositeDb.data FOR DATABASE")
+      runSystemQuery("DROP COMPOSITE DATABASE compositeDb IF EXISTS")
+      driver.dropDatabase("db0")
+    }
+  }
+
+  @Test
+  def rejects_composite_database_write_query_that_neo4j_accepts(): Unit = {
+    try {
+      driver.createOrReplaceDatabase("db0")
+      runSystemQuery("CREATE COMPOSITE DATABASE compositeDb IF NOT EXISTS")
+      runSystemQuery("CREATE ALIAS compositeDb.data FOR DATABASE db0")
+
+      val query = """CALL () {
+                    |  USE compositeDb.data
+                    |  CREATE (:Person {name: 'Alice'})
+                    |}
+                    |""".stripMargin
+
+      driver.executableQuery(query)
+        .withConfig(QueryConfig.builder().withDatabase("compositeDb").build())
+        .execute()
+      val directResult = driver.executableQuery("MATCH (p:Person) RETURN p.name AS name")
+        .withConfig(QueryConfig.builder().withDatabase("db0").build())
+        .execute()
+        .records()
+      assertThat(directResult.get(0).get("name").asString()).isEqualTo("Alice")
+
+      assertThatExceptionOfType(classOf[ClientException])
+        .isThrownBy(() =>
+          SparkConnectorScalaSuiteIT.ss.sql("SELECT 1 AS value")
+            .write.format(classOf[DataSource].getName)
+            .mode(SaveMode.Append)
+            .option("url", SparkConnectorScalaSuiteIT.server.getBoltUrl)
+            .option("database", "compositeDb")
+            .option("query", query)
+            .save()
+        )
+        .withMessageContaining("Transaction operations are not supported on composite databases")
+    } finally {
+      runSystemQuery("DROP ALIAS compositeDb.data FOR DATABASE")
+      runSystemQuery("DROP COMPOSITE DATABASE compositeDb IF EXISTS")
+      driver.dropDatabase("db0")
     }
   }
 
