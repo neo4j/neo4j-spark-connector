@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>org.neo4j.connectors</groupId>
     <artifactId>spark-parent</artifactId>
-    <version>6.2.1</version>
+    <version>6.2.2-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>neo4j-connector-for-spark-parent</name>
     <description>Parent POM of the Neo4j Connector for Apache Spark and its companion modules</description>
@@ -52,7 +52,7 @@
         <scala.binary.version>2.13</scala.binary.version>
         <slf4j.version>2.0.20</slf4j.version>
         <sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
-        <spark.version>4.2.1</spark.version>
+        <spark.version>4.3.0</spark.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <test.jvm.args>-XX:+IgnoreUnrecognizedVMOptions
             --add-opens=java.base/java.lang=ALL-UNNAMED

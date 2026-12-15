@@ -69,6 +69,7 @@ enum class LinuxSize(val value: String) {
 enum class JavaVersion(val version: String, val dockerImage: String) {
   V_17(version = "17", dockerImage = "%ecr-registry-connectors%:jdk-17-latest"),
   V_21(version = "21", dockerImage = "%ecr-registry-connectors%:jdk-21-latest"),
+  V_25(version = "25", dockerImage = "%ecr-registry-connectors%:jdk-25-latest"),
 }
 
 enum class ScalaVersion(val version: String) {
@@ -76,6 +77,7 @@ enum class ScalaVersion(val version: String) {
 }
 
 enum class PythonVersion(val version: String) {
+  V3_09(version = "3.9"),
   V3_10(version = "3.10"),
   V3_11(version = "3.11"),
   V3_12(version = "3.12"),
@@ -87,6 +89,7 @@ enum class SparkVersion(val version: String) {
   V4_0(version = "4.0.5"),
   V4_1(version = "4.1.4"),
   V4_2(version = "4.2.1"),
+  V4_3(version = "4.3.0"),
 }
 
 enum class PySparkVersion(
@@ -103,11 +106,11 @@ enum class PySparkVersion(
           JavaVersion.V_21,
       ),
       setOf(
+          PythonVersion.V3_09,
           PythonVersion.V3_10,
           PythonVersion.V3_11,
           PythonVersion.V3_12,
           PythonVersion.V3_13,
-          PythonVersion.V3_14,
       ),
   ),
   V4_1(
@@ -122,7 +125,6 @@ enum class PySparkVersion(
           PythonVersion.V3_11,
           PythonVersion.V3_12,
           PythonVersion.V3_13,
-          PythonVersion.V3_14,
       ),
   ),
   V4_2(
@@ -131,6 +133,23 @@ enum class PySparkVersion(
       setOf(
           JavaVersion.V_17,
           JavaVersion.V_21,
+          JavaVersion.V_25,
+      ),
+      setOf(
+          PythonVersion.V3_10,
+          PythonVersion.V3_11,
+          PythonVersion.V3_12,
+          PythonVersion.V3_13,
+          PythonVersion.V3_14,
+      ),
+  ),
+  V4_3(
+      SparkVersion.V4_3,
+      ScalaVersion.V2_13,
+      setOf(
+          JavaVersion.V_17,
+          JavaVersion.V_21,
+          JavaVersion.V_25,
       ),
       setOf(
           PythonVersion.V3_10,

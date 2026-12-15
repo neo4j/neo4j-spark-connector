@@ -16,10 +16,11 @@
  */
 package org.neo4j.spark.ingest;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.io.InputStreamReader;
 import java.util.Map;
 import java.util.Set;
 import org.apache.spark.sql.SparkSession;
@@ -30,26 +31,29 @@ class Neo4jIngestionApiTest {
 
     @Test
     void creates_plan_from_raw_spec_and_spark_sources() throws IOException, SpecificationException {
-        try (SparkSession spark = SparkSession.builder()
+        try (var spark = SparkSession.builder()
                         .master("local[1]")
                         .appName("spark-ingest-plan-api-test")
                         .config("spark.ui.enabled", "false")
                         .getOrCreate();
-                var specFile = getClass().getResourceAsStream("/specs/fruteria.yaml")) {
+                var stream = getClass().getResourceAsStream("/specs/fruteria.yaml")) {
+            assertThat(stream).isNotNull();
+            try (var specReader = new InputStreamReader(stream, UTF_8)) {
 
-            Set<SparkSource> sources = Set.of(
-                    new SparkSource("customer", spark.emptyDataFrame()),
-                    new SparkSource("invoice", spark.emptyDataFrame()),
-                    new SparkSource("sku", spark.emptyDataFrame()),
-                    new SparkSource("fruit", spark.emptyDataFrame()),
-                    new SparkSource("ordered", spark.emptyDataFrame()),
-                    new SparkSource("has", spark.emptyDataFrame()),
-                    new SparkSource("typed", spark.emptyDataFrame()));
+                Set<SparkSource> sources = Set.of(
+                        new SparkSource("customer", spark.emptyDataFrame()),
+                        new SparkSource("invoice", spark.emptyDataFrame()),
+                        new SparkSource("sku", spark.emptyDataFrame()),
+                        new SparkSource("fruit", spark.emptyDataFrame()),
+                        new SparkSource("ordered", spark.emptyDataFrame()),
+                        new SparkSource("has", spark.emptyDataFrame()),
+                        new SparkSource("typed", spark.emptyDataFrame()));
 
-            var spec = new String(specFile.readAllBytes(), StandardCharsets.UTF_8);
-            var plan = Neo4jIngestionApi.plan(spark, sources, spec, Map.of("url", "localhost", "workers", "1"));
+                var plan =
+                        Neo4jIngestionApi.plan(spark, sources, specReader, Map.of("url", "localhost", "workers", "1"));
 
-            assertThat(plan).isNotNull();
+                assertThat(plan).isNotNull();
+            }
         }
     }
 }
