@@ -16,7 +16,7 @@
  */
 package org.neo4j.spark.ingest;
 
-import java.io.StringReader;
+import java.io.Reader;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -55,7 +55,7 @@ public final class Neo4jIngestionApi {
      * @throws SpecificationException if the specification cannot be parsed or fails validation
      */
     public static Neo4jIngestionPlan plan(
-            SparkSession spark, Set<SparkSource> sources, String spec, Map<String, String> configuration)
+            SparkSession spark, Set<SparkSource> sources, Reader spec, Map<String, String> configuration)
             throws SpecificationException {
         Objects.requireNonNull(spark, "spark");
         Objects.requireNonNull(sources, "sources");
@@ -68,7 +68,7 @@ public final class Neo4jIngestionApi {
                 .externalSources(externalSources)
                 .build();
 
-        var importSpecification = ImportSpecificationDeserializer.deserialize(new StringReader(spec), options);
+        var importSpecification = ImportSpecificationDeserializer.deserialize(spec, options);
 
         return new Neo4jIngestionPlan(spark, importSpecification, configuration);
     }

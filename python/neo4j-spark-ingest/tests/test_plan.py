@@ -1,3 +1,5 @@
+import io
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -17,6 +19,7 @@ class PlanTest(unittest.TestCase):
         dataframe = MagicMock()
         java_sources = spark._jvm.java.util.HashSet.return_value
         java_config = spark._jvm.java.util.HashMap.return_value
+        java_spec = spark._jvm.java.io.StringReader.return_value
         java_plan = (
             spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan.return_value
         )
@@ -40,12 +43,43 @@ class PlanTest(unittest.TestCase):
         java_config.put.assert_any_call("workers", "4")
         java_config.put.assert_any_call("batch.size", "20000")
         java_config.put.assert_any_call("some.flag", "true")
+        spark._jvm.java.io.StringReader.assert_called_once_with("version: '1'")
         spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan.assert_called_once_with(
-            spark._jsparkSession, java_sources, "version: '1'", java_config
+            spark._jsparkSession, java_sources, java_spec, java_config
         )
 
         result.ingest(disjoint=True)
         java_plan.ingest.assert_called_once_with(True)
+
+    def test_plan_accepts_spec_path(self):
+        spark = MagicMock()
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            spec_path = Path(tmp_dir) / "import-spec.yaml"
+            spec_path.write_text("version: '1'", encoding="utf-8")
+            Neo4jIngestionPlan.plan(spark, set(), spec_path)
+
+        spark._jvm.java.io.StringReader.assert_called_once_with("version: '1'")
+
+    def test_plan_accepts_bytes_and_streams(self):
+        cases = [
+            (b"version: '1'", "bytes"),
+            (bytearray(b"version: '1'"), "bytearray"),
+            (io.StringIO("version: '1'"), "text stream"),
+            (io.BytesIO(b"version: '1'"), "binary stream"),
+        ]
+
+        for import_spec, label in cases:
+            with self.subTest(spec=label):
+                spark = MagicMock()
+                Neo4jIngestionPlan.plan(spark, set(), import_spec)
+                spark._jvm.java.io.StringReader.assert_called_once_with(
+                    "version: '1'"
+                )
+
+    def test_plan_rejects_unsupported_spec(self):
+        with self.assertRaises(TypeError):
+            Neo4jIngestionPlan.plan(MagicMock(), set(), 42)
 
     def test_jar_path_has_a_stable_name(self):
         self.assertEqual(
