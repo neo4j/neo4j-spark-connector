@@ -13,11 +13,6 @@ Unless stated otherwise, entries apply to all xref:compatibility.adoc#_active_ve
 For questions that are not about limitations, see xref:faq.adoc[].
 ====
 
-[#composite-databases]
-== Composite databases
-
-Connector 6.0 does not support composite databases for reads or writes.
-
 [#writing]
 == Writing
 
@@ -124,7 +119,7 @@ Refer to the link:https://docs.databricks.com/en/compute/access-mode-limitations
 [#composite-databases]
 == Composite databases
 
-The connector does not support composite databases for reads or writes.
+Composite databases are not supported for reads or writes.
 
 [#report]
 == Report a new issue
