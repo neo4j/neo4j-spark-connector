@@ -38,7 +38,6 @@ bigqueryDF.write
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Answer")
   .load()
-spark.stop()
 ----
 =====
 [.include-with-python]
@@ -60,7 +59,6 @@ bigqueryDF = (spark.read
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Answer")
   .load())
-spark.stop()
 ----
 =====
 ====
@@ -88,7 +86,6 @@ neo4jDF.write
   .option("temporaryGcsBucket", "<my-bigquery-temp>")
   .option("table", "<my-project-id>:<my-private-database>.stackoverflow.answers")
   .save()
-spark.stop()
 ----
 =====
 [.include-with-python]
@@ -110,7 +107,6 @@ neo4jDF = (spark.read.format("org.neo4j.spark.DataSource")
   .option("temporaryGcsBucket", "<my-bigquery-temp>")
   .option("table", "<my-private-database>.stackoverflow.answers")
   .save())
-spark.stop()
 ----
 =====
 ====

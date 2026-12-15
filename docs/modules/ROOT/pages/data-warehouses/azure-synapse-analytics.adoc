@@ -51,7 +51,6 @@ azureDF.write
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Person:Customer")
   .save()
-spark.stop()
 ----
 =====
 [.include-with-python]
@@ -74,7 +73,6 @@ azureDF = (spark.read
   .option("url", "neo4j://<host>:<port>")
   .option("labels", ":Person:Customer")
   .save())
-spark.stop()
 ----
 =====
 ====
@@ -104,7 +102,6 @@ neo4jDF.write
   .option("url", "jdbc:sqlserver://<the-rest-of-the-connection-string>")
   .option("dbTable", "CUSTOMER")
   .save()
-spark.stop()
 ----
 =====
 [.include-with-python]
@@ -125,7 +122,6 @@ neo4jDF = (spark.read.format("org.neo4j.spark.DataSource")
   .option("url", "jdbc:sqlserver://<the-rest-of-the-connection-string>")
   .option("dbTable", "CUSTOMER")
   .save())
-spark.stop()
 ----
 =====
 ====

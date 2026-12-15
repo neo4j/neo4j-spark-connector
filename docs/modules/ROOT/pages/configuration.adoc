@@ -125,7 +125,6 @@ val df = spark.read
   .option("authentication.keycloak.clientSecret", s"$KEYCLOAK_CLIENT_SECRET")
   .option("query", "MATCH (n:Person) WITH n LIMIT 2 RETURN id(n) as id, n.age as age")
   .load()
-spark.stop()
 ----
 
 == Neo4j driver options

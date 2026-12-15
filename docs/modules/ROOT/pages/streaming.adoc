@@ -137,7 +137,6 @@ query = stream.writeStream \
 spark \
   .sql("select * from testReadStream order by timestamp") \
   .show()
-spark.stop()
 ----
 
 === Streaming property

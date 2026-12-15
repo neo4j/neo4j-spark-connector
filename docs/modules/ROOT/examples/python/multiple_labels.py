@@ -45,7 +45,6 @@ df = (
 )
 
 df.show()
-spark.stop()
 # end::code-read[]
 
 # tag::check[]
