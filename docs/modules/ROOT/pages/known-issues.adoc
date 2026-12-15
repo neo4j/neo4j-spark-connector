@@ -13,6 +13,11 @@ Unless stated otherwise, entries apply to all xref:compatibility.adoc#_active_ve
 For questions that are not about limitations, see xref:faq.adoc[].
 ====
 
+[#composite-databases]
+== Composite databases
+
+Connector 6.0 does not support composite databases for reads or writes.
+
 [#writing]
 == Writing
 
@@ -26,32 +31,6 @@ See xref:write/schema-optimization.adoc[] for details.
 
 [#reading]
 == Reading
-
-[#composite-databases]
-=== Composite database reads are not supported in connector 6.x
-
-Connector 6.x rejects custom queries containing `USE`, including queries where `USE` is inside a `CALL` subquery.
-
-*Workaround*: query each constituent database separately by setting the `database` option, then combine the resulting DataFrames in Spark.
-
-Connector 5.x supports composite database reads when you connect to the composite database with the `database` option and wrap `USE` in a `CALL` subquery:
-
-[source, scala]
-----
-spark.read.format("org.neo4j.spark.DataSource")
-  .option("database", "compositedb")
-  .option(
-    "query",
-    """CALL {
-      |  USE compositedb.fabricdb
-      |  MATCH (n)
-      |  RETURN n.name AS name
-      |}
-      |RETURN name
-      |""".stripMargin
-  )
-  .load()
-----
 
 [#mixed-types]
 === Cast errors when a property has different types across nodes
@@ -141,6 +120,11 @@ See xref:databricks.adoc#_set_up_a_compute_cluster[Set up a compute cluster].
 Unity Catalog support follows the same restriction as the cluster access mode: Neo4j supports the Unity Catalog in `Dedicated` access mode only.
 
 Refer to the link:https://docs.databricks.com/en/compute/access-mode-limitations.html[Databricks access mode limitations] for further information.
+
+[#composite-databases]
+== Composite databases
+
+The connector does not support composite databases for reads or writes.
 
 [#report]
 == Report a new issue
