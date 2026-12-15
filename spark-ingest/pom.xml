@@ -35,6 +35,7 @@
         <url>https://github.com/neo4j/neo4j-spark-connector</url>
     </scm>
     <properties>
+        <import-spec.version>1.0.0-rc25</import-spec.version>
         <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
@@ -56,7 +57,12 @@
         <dependency>
             <groupId>org.neo4j.importer</groupId>
             <artifactId>import-spec</artifactId>
-            <version>1.0.0-rc25</version>
+            <version>${import-spec.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.neo4j.importer</groupId>
+            <artifactId>import-spec-cypher-support</artifactId>
+            <version>${import-spec.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.spark</groupId>
