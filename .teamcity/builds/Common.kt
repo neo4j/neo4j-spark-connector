@@ -51,6 +51,8 @@ const val GITHUB_URL = "https://github.com/$FULL_GITHUB_REPOSITORY"
 
 val DEFAULT_JAVA_VERSION = JavaVersion.V_11
 
+val MAVEN_VERSION = MavenBuildStep.MavenVersion.Bundled_3_9()
+
 // Look into Root Project's settings -> Connections
 const val SLACK_CONNECTION_ID = "PROJECT_EXT_83"
 const val SLACK_CHANNEL = "#team-connectors-feed"
@@ -253,6 +255,7 @@ fun BuildSteps.runMaven(javaVersion: JavaVersion, init: MavenBuildStep.() -> Uni
         dockerRunParameters = "--volume /var/run/docker.sock:/var/run/docker.sock"
 
         localRepoScope = MavenBuildStep.RepositoryScope.MAVEN_DEFAULT
+        mavenVersion = MAVEN_VERSION
       }
 
   init(maven)
