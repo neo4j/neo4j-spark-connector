@@ -133,8 +133,11 @@ class Build(
             }
 
             dependentBuildType(complete)
-            if (!forPullRequests && !forCompatibility)
-                dependentBuildType(Release("${name}-release", "release", DEFAULT_JAVA_VERSION))
+            if (!forPullRequests && !forCompatibility) {
+              val release = Release("${name}-release", "release", DEFAULT_JAVA_VERSION)
+              dependentBuildType(release)
+              dependentBuildType(PipRelease("${name}-pip-release", release))
+            }
           }
 
           bts.buildTypes().forEach {
