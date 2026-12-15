@@ -29,8 +29,7 @@ class Neo4jIngestionPlan:
         spark: SparkSession,
         sources: set[SparkSource],
         import_spec: str | bytes | bytearray | os.PathLike[str] | TextIO | BinaryIO,
-        config: dict[str, str | int | bool | None] | None = None,
-        **options: str | int | bool,
+        variables: dict[str, str | int | float | bool] | None = None,
     ) -> Neo4jIngestionPlan:
         """Create an ingestion plan for a specific SparkSession. Provided set of sources
         can be referenced in your provided import_spec.
@@ -39,8 +38,10 @@ class Neo4jIngestionPlan:
         a path-like object, or a text/binary stream. Paths, bytes, and stream contents are
         decoded as UTF-8 before being handed to the Java API as a ``java.io.Reader``.
 
-        Keyword options override config entries. Underscores in keyword names become dots,
-        so batch_size=20000 is passed to the connector as batch.size=20000.
+        Variables are referenced as ``$name`` in import_spec, including in the values of
+        the top-level ``config`` section. Variable names must start with a letter and
+        contain only letters, digits or underscores. Values must be non-null strings,
+        numbers or booleans.
         """
         jvm = spark._jvm
         if jvm is None:
@@ -62,27 +63,28 @@ class Neo4jIngestionPlan:
 
             java_sources.add(java_source)  # pyright: ignore reportAttributeAccessIssue
 
-        java_config = jvm.java.util.HashMap()
-        if java_config is None:
-            raise Neo4jIngestionException("unable to access java.util.*")
-
-        merged_options = dict(config or {})
-        merged_options.update(
-            {key.replace("_", "."): value for key, value in options.items()}
-        )
-
-        for key, value in merged_options.items():
-            java_config.put(key, _java_string(value))  # pyright: ignore reportAttributeAccessIssue
-
+        java_api = jvm.org.neo4j.spark.ingest.Neo4jIngestionApi
         java_spec = jvm.java.io.StringReader(_read_import_spec(import_spec))
         if java_spec is None:
             raise Neo4jIngestionException("unable to access java.io.StringReader")
 
-        return Neo4jIngestionPlan(
-            jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan(
-                spark._jsparkSession, java_sources, java_spec, java_config
+        if variables:
+            java_variables = jvm.java.util.HashMap()
+            if java_variables is None:
+                raise Neo4jIngestionException("unable to access java.util.*")
+
+            for key, value in variables.items():
+                java_variables.put(  # pyright: ignore reportAttributeAccessIssue
+                    key, _java_variable(key, value)
+                )
+
+            java_plan = java_api.plan(
+                spark._jsparkSession, java_sources, java_spec, java_variables
             )
-        )
+        else:
+            java_plan = java_api.plan(spark._jsparkSession, java_sources, java_spec)
+
+        return Neo4jIngestionPlan(java_plan)
 
 
 def _read_import_spec(
@@ -109,12 +111,17 @@ def _read_import_spec(
     )
 
 
-def _java_string(value: str | int | bool | None) -> str:
+def _java_variable(
+    name: str, value: str | int | float | bool | None
+) -> str | int | float | bool:
     if value is None:
-        raise ValueError("configuration values cannot be None")
-    if isinstance(value, bool):
-        return str(value).lower()
-    return str(value)
+        raise ValueError(f"value of variable {name!r} cannot be None")
+    if not isinstance(value, (str, int, float, bool)):
+        raise TypeError(
+            f"value of variable {name!r} must be a string, number or boolean,"
+            f" got {type(value).__name__}"
+        )
+    return value
 
 
 def neo4j_ingest_jar_path() -> str:

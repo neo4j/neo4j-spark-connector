@@ -32,21 +32,38 @@ Set<SparkSource> sources = Set.of(
         // Declare the remaining sources referenced by the specification.
 );
 
-Map<String, String> options = Map.of(
+Map<String, Object> variables = Map.of(
         "url", "neo4j://localhost:7687",
         "username", "neo4j",
         "password", "password",
-        "workers", "4",
-        "batch.size", "5000");
+        "workers", 4,
+        "batchSize", 5000);
 
 try (var spec = Files.newBufferedReader(Path.of("fruteria.yaml"), StandardCharsets.UTF_8)) {
-    var plan = Neo4jIngestionApi.plan(spark, sources, spec, options);
+    Neo4jIngestionPlan plan = Neo4jIngestionApi.plan(spark, sources, spec, variables);
     plan.ingest(true); // true when relationship start/end keys are disjoint per partition
 }
 ```
 
-`plan` throws `SpecificationException` when parsing or validation fails. The options map supplies the Neo4j connection
-and execution settings required by the plan; keeping it explicit avoids storing credentials in Spark configuration.
+`plan` throws `SpecificationException` when parsing or validation fails. The specification's top-level `config`
+section supplies the Neo4j connection and execution settings used by every connector instance; it must at least
+declare `url` and `workers`. Variables supplied to `plan` are referenced as `$name` in the specification, including in
+`config` values:
+
+```yaml
+version: '1'
+config:
+  url: $url
+  workers: $workers
+  authentication.type: basic
+  authentication.basic.username: $username
+  authentication.basic.password: $password
+  batch.size: $batchSize
+targets:
+  # ...
+```
+
+Variable values must be non-null strings, numbers or booleans.
 
 ### Python through Py4J
 
@@ -71,15 +88,15 @@ sources = jvm.java.util.HashSet()
 for source in declared_sources:
     sources.add(source)
 
-options = jvm.java.util.HashMap()
+variables = jvm.java.util.HashMap()
 for key, value in {
     "url": "neo4j://localhost:7687",
     "username": "neo4j",
     "password": "password",
-    "workers": "4",
-    "batch.size": "5000",
+    "workers": 4,
+    "batchSize": 5000,
 }.items():
-    options.put(key, value)
+    variables.put(key, value)
 
 # java.io.Reader is abstract; use a concrete implementation such as StringReader.
 # Reading the file in Python keeps UTF-8 explicit; Py4J converts the string to a Java String.
@@ -89,7 +106,7 @@ plan = jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan(
     spark._jsparkSession,
     sources,
     spec,
-    options,
+    variables,
 )
 plan.ingest(False)
 ```

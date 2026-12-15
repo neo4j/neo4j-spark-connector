@@ -19,7 +19,6 @@ package org.neo4j.spark.ingest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import org.apache.spark.sql.Column;
 import org.apache.spark.sql.DataFrameWriter;
 import org.apache.spark.sql.Dataset;
@@ -28,7 +27,10 @@ import org.apache.spark.sql.SparkSession;
 import org.apache.spark.sql.functions;
 import org.neo4j.importer.v1.ImportSpecification;
 import org.neo4j.importer.v1.cypher.CypherStatements;
-import org.neo4j.importer.v1.pipeline.*;
+import org.neo4j.importer.v1.pipeline.ImportPipeline;
+import org.neo4j.importer.v1.pipeline.NodeTargetStep;
+import org.neo4j.importer.v1.pipeline.RelationshipTargetStep;
+import org.neo4j.importer.v1.pipeline.SourceStep;
 import org.neo4j.importer.v1.targets.PropertyMapping;
 import org.neo4j.spark.ingest.planner.DiagonalPartitionPlanner;
 import org.neo4j.spark.ingest.planner.PartitionPlanner;
@@ -36,7 +38,6 @@ import org.neo4j.spark.ingest.planner.RoundRobinPartitionPlanner;
 import org.neo4j.spark.ingest.spec.SpecStringFormatter;
 
 public class Neo4jIngestionPlan {
-    private final Map<String, String> configuration;
     private final Map<String, Dataset<Row>> datasets = new HashMap<>();
     private final SparkSession spark;
     private final ImportSpecification spec;
@@ -44,15 +45,12 @@ public class Neo4jIngestionPlan {
 
     public static final String FORMAT = "org.neo4j.spark.DataSource";
 
-    public Neo4jIngestionPlan(SparkSession spark, ImportSpecification spec, Map<String, String> configuration) {
+    public Neo4jIngestionPlan(SparkSession spark, ImportSpecification spec) {
         this.spark = spark;
         this.spec = spec;
-        this.configuration = configuration;
 
-        Objects.requireNonNull(
-                configuration.get("url"), "Must specify 'url' targeting a Neo4j instance in your config");
-        Objects.requireNonNull(configuration.get("workers"), "Must specify 'workers' in your config");
-        this.workers = Integer.parseInt(configuration.get("workers"));
+        // covered by org.neo4j.spark.ingest.validation.MandatoryWorkersConfigurationValidator
+        this.workers = spec.getConfiguration().get(Integer.class, "workers").get();
     }
 
     public void ingest() {
@@ -169,8 +167,10 @@ public class Neo4jIngestionPlan {
     }
 
     private DataFrameWriter<Row> configure(DataFrameWriter<Row> writer) {
-        for (var opt : this.configuration.keySet()) {
-            writer = writer.option(opt, this.configuration.get(opt));
+        var configuration = this.spec.getConfiguration();
+        for (var opt : configuration.keySet()) {
+            writer = writer.option(
+                    opt, configuration.get(Object.class, opt).orElseThrow().toString());
         }
         return writer;
     }

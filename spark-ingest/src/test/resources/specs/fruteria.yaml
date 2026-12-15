@@ -1,5 +1,12 @@
 ---
 version: '1'
+config:
+    url: '$neo4jUrl'
+    workers: 4
+    authentication.type: 'basic'
+    authentication.basic.username: 'neo4j'
+    authentication.basic.password: '$neo4jPassword'
+    batch.size: 15
 targets:
     nodes:
         - source: 'customer'

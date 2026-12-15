@@ -37,39 +37,59 @@ public final class Neo4jIngestionApi {
      * This method only creates the logical plan for ingestion. No Spark jobs are started until
      * {@link Neo4jIngestionPlan#ingest()} is called.
      * <p>
-     * This API uses Neo4j Spark Connector under the hood. You can pass global options to configure all instances of
-     * the connector that the ingestion plan will use. It is recommended and appropriate to configure any connection
-     * parameters that are required for the ingestion. Such as `url`, `authentication`, `database` and `batch.size`.
+     * This API uses Neo4j Spark Connector under the hood. The top-level {@code config} section of the specification
+     * configures all instances of the connector that the ingestion plan will use. It must declare any connection
+     * parameters that are required for the ingestion, such as {@code url}, {@code authentication}, {@code database}
+     * and {@code batch.size}, as well as {@code workers}.
      * <p>
      * Note that the options are not limited or validated. What you pass will be bypassed to the connector itself. So
      * use with caution. E.g. do not pass node-only options or relationship-only options (unless your ingestion contains
      * only nodes or only relationships respectively). Do not pass invalid options (keys or values). For more guidance
      * on what options are available, see the documentation of the Neo4j Spark Connector.
-     * @see <a href="https://neo4j.com/docs/spark/current/">Neo4j Spark Connector documentation</a>
      *
-     * @param spark the Spark session that owns the sources and runs the ingestion
+     * @param spark   the Spark session that owns the sources and runs the ingestion
      * @param sources sources referenced by name from the import specification
-     * @param spec the raw YAML or JSON import specification
-     * @param configuration Neo4j Spark Connector options that will be passed to the connector itself, place your authentication options here.
+     * @param spec    the raw YAML or JSON import specification
+     * @return an executable ingestion plan
+     * @throws SpecificationException if the specification cannot be parsed or fails validation
+     * @see <a href="https://neo4j.com/docs/spark/current/">Neo4j Spark Connector documentation</a>
+     */
+    public static Neo4jIngestionPlan plan(SparkSession spark, Set<SparkSource> sources, Reader spec)
+            throws SpecificationException {
+        return plan(spark, sources, spec, Map.of());
+    }
+
+    /**
+     * Same as {@link #plan(SparkSession, Set, Reader)}, with support for variable interpolation.
+     * <p>
+     * Each variable is referenced as {@code $name} in the specification, including in the values of the top-level
+     * {@code config} section. Variable names must start with a letter and contain only letters, digits or underscores.
+     * Values must be non-null strings, numbers or booleans.
+     *
+     * @param spark     the Spark session that owns the sources and runs the ingestion
+     * @param sources   sources referenced by name from the import specification
+     * @param spec      the raw YAML or JSON import specification
+     * @param variables variables referenced as {@code $name} from the specification
      * @return an executable ingestion plan
      * @throws SpecificationException if the specification cannot be parsed or fails validation
      */
     public static Neo4jIngestionPlan plan(
-            SparkSession spark, Set<SparkSource> sources, Reader spec, Map<String, String> configuration)
+            SparkSession spark, Set<SparkSource> sources, Reader spec, Map<String, ?> variables)
             throws SpecificationException {
         Objects.requireNonNull(spark, "spark");
         Objects.requireNonNull(sources, "sources");
         Objects.requireNonNull(spec, "spec");
-        Objects.requireNonNull(configuration, "configuration");
+        Objects.requireNonNull(variables, "variables");
 
         Set<Source> externalSources = new HashSet<>(sources);
 
-        var options = ImportSpecificationDeserializer.Options.builder()
-                .externalSources(externalSources)
-                .build();
+        var options = ImportSpecificationDeserializer.Options.builder().externalSources(externalSources);
+        if (!variables.isEmpty()) {
+            options.enableInterpolation().interpolationVariables(variables).allowInterpolationAt("$.config.*");
+        }
 
-        var importSpecification = ImportSpecificationDeserializer.deserialize(spec, options);
+        var importSpecification = ImportSpecificationDeserializer.deserialize(spec, options.build());
 
-        return new Neo4jIngestionPlan(spark, importSpecification, configuration);
+        return new Neo4jIngestionPlan(spark, importSpecification);
     }
 }

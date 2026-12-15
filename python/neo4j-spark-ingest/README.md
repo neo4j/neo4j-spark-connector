@@ -83,22 +83,39 @@ ingestion = Neo4jIngestionPlan.plan(
     spark,
     sources,
     spec_path,
-    workers=4,
-    url="neo4j://localhost:7687",
-    authentication_type="basic",
-    authentication_basic_username="neo4j",
-    authentication_basic_password="secret",
-    batch_size=20_000,
+    variables={
+        "url": "neo4j://localhost:7687",
+        "workers": 4,
+        "username": "neo4j",
+        "password": "secret",
+        "batch_size": 20_000,
+    },
 )
 
 ingestion.ingest()
 ```
 
-Note that the SparkSession definition is omited but of course you need it from your environment.
+Note that the SparkSession definition is omitted but of course you need it from your environment.
 The import spec may be a raw YAML or JSON string, UTF-8 encoded bytes, a path-like object, or an open text or
 binary stream. A plain `str` is always interpreted as the spec content itself, never as a file path; pass a
 `pathlib.Path` (or another `os.PathLike`) to read the spec from a file. Paths, bytes, and stream contents are
 decoded as UTF-8.
-Keyword arguments create a configuration which will be bypassed directly to the Neo4j Spark Connector.
-You can also pass a dict from str to str.
-Numeric and Boolean option values are converted to the strings expected by the Java API.
+
+The top-level `config` section of the specification configures every connector instance used by the ingestion plan.
+Values can be declared directly or interpolated from the `variables` mapping:
+
+```yaml
+version: '1'
+config:
+  url: $url
+  workers: $workers
+  authentication.type: basic
+  authentication.basic.username: $username
+  authentication.basic.password: $password
+  batch.size: $batch_size
+targets:
+  # ...
+```
+
+Variables are referenced as `$name` in the specification. Names must start with a letter and contain only letters,
+digits or underscores. Values must be non-null strings, numbers or booleans.
