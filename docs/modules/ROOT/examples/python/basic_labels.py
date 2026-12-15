@@ -31,7 +31,6 @@ peopleDF = spark.createDataFrame(
     .option("labels", ":Person")
     .save()
 )
-spark.stop()
 # end::code-write[]
 
 # tag::code-read[]
@@ -42,7 +41,6 @@ df = (
 )
 
 df.show()
-spark.stop()
 # end::code-read[]
 
 # tag::check[]

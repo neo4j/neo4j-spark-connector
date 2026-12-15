@@ -23,7 +23,6 @@ df = (
     .option("cypher.tuning.runtime", "parallel")
     .load()
 )
-spark.stop()
 # end::code-runtime-parallel[]
 
 # tag::code-multiple-tuning[]
@@ -34,7 +33,6 @@ df = (
     .option("cypher.tuning.operatorEngine", "interpreted")
     .load()
 )
-spark.stop()
 # end::code-multiple-tuning[]
 
 # tag::code-cypher-version[]
@@ -44,5 +42,4 @@ df = (
     .option("cypher.version", "25")
     .load()
 )
-spark.stop()
 # end::code-cypher-version[]

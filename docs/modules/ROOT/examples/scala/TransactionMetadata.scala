@@ -22,7 +22,6 @@ val df = spark.read
     .option("db.transaction.metadata.fromMySparkApp", true)
     .option("db.transaction.metadata.anotherMetadata", "free text goes here")
     .load()
-spark.stop()
 // end::code-single-metadata[]
 
 // tag::code-nested-metadata[]
@@ -33,5 +32,4 @@ val df = spark.read
     .option("db.transaction.metadata.example.id", 55)
     .option("db.transaction.metadata.example.message", "another message")
     .load()
-spark.stop()
 // end::code-nested-metadata[]

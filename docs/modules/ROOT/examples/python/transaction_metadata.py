@@ -24,7 +24,6 @@ df = (
     .option("db.transaction.metadata.withMessage", "free text goes here")
     .load()
 )
-spark.stop()
 # end::code-single-metadata[]
 #
 # tag::code-nested-metadata[]
@@ -36,5 +35,4 @@ df = (
     .option("db.transaction.metadata.example.message", "another message")
     .load()
 )
-spark.stop()
 # end::code-nested-metadata[]

@@ -21,7 +21,6 @@ val df = spark.read
     .option("query", "MATCH (o: Object) RETURN o")
     .option("cypher.tuning.runtime", "parallel")
     .load()
-spark.stop()
 // end::code-runtime-parallel[]
 
 // tag::code-multiple-tuning[]
@@ -31,7 +30,6 @@ val df = spark.read
     .option("cypher.tuning.runtime", "parallel")
     .option("cypher.tuning.operatorEngine", "interpreted")
     .load()
-spark.stop()
 // end::code-multiple-tuning[]
 
 // tag::code-cypher-version[]
@@ -40,5 +38,4 @@ val df = spark.read
     .option("query", "MATCH (o: Object) RETURN o")
     .option("cypher.version", "25")
     .load()
-spark.stop()
 // end::code-cypher-version[]
