@@ -175,7 +175,7 @@ public class Neo4jIngestionPlan {
         return writer;
     }
 
-    private DataFrameWriter<Row> withSchema(DataFrameWriter<Row> writer, List<String> statements) {
+    private static DataFrameWriter<Row> withSchema(DataFrameWriter<Row> writer, List<String> statements) {
         for (int i = 0; i < statements.size(); i++) {
             writer = writer.option("script." + i, statements.get(i));
         }

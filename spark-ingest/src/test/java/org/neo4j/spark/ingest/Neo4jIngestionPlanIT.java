@@ -195,9 +195,9 @@ class Neo4jIngestionPlanIT {
                     "sku_description_text",
                     "sku_amount_range");
 
-            // fresh neo4j instance comes with some indexes that has 'index' prefix, filter them
-            var result = session.executeRead(tx -> tx.run("SHOW INDEXES YIELD name WHERE NOT name STARTS WITH 'index_'")
-                    .list(record -> record.get("name").asString()));
+            var result = session.executeRead(
+                    tx -> tx.run("SHOW INDEXES YIELD name, type WHERE NOT type = 'LOOKUP' RETURN name")
+                            .list(record -> record.get("name").asString()));
 
             assertThat(result).containsExactlyInAnyOrderElementsOf(expected);
         }
