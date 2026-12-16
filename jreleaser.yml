@@ -53,6 +53,7 @@ checksum:
 files:
   globs:
     - pattern: artifacts/*.jar
+    - pattern: artifacts/*-sbom-cyclonedx.json
 
 assemble:
   archive:
@@ -97,6 +98,7 @@ hooks:
           ./maven-release.sh deploy {{matrix.scala}} default::file://{{basedir}}/target/{{matrix.scala}}/maven-artifacts
           cp -r {{basedir}}/target/{{matrix.scala}}/maven-artifacts artifacts/
           cp -r {{basedir}}/spark/target/{{projectName}}*.jar artifacts/
+          cp {{basedir}}/spark/target/{{projectName}}*-sbom-cyclonedx.json artifacts/
 
 signing:
   active: ALWAYS
