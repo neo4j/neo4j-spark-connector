@@ -42,6 +42,7 @@
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-lang3.version>3.22.0</commons-lang3.version>
         <connectors-commons.version>1.0.1</connectors-commons.version>
+        <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
         <cypherdsl.version>2022.11.0</cypherdsl.version>
         <driver.version>4.4.28</driver.version>
         <java.version>1.8</java.version>
@@ -216,6 +217,19 @@
                     <version>2.26.0</version>
                     <configuration>
                         <generateBackupPoms>false</generateBackupPoms>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.cyclonedx</groupId>
+                    <artifactId>cyclonedx-maven-plugin</artifactId>
+                    <version>${cyclonedx-maven-plugin.version}</version>
+                    <configuration>
+                        <schemaVersion>1.6</schemaVersion>
+                        <outputFormat>json</outputFormat>
+                        <outputName>neo4j-spark-connector-${project.version}-s_${scala.binary.version}-sbom-cyclonedx</outputName>
+                        <skipAttach>true</skipAttach>
+                        <includeTestScope>false</includeTestScope>
+                        <includeProvidedScope>false</includeProvidedScope>
                     </configuration>
                 </plugin>
                 <plugin>
