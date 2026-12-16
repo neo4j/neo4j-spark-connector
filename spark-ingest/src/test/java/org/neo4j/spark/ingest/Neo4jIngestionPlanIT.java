@@ -150,6 +150,60 @@ class Neo4jIngestionPlanIT {
     }
 
     @Test
+    void should_not_ingest_price_because_it_is_not_in_spec() {
+        try (var session = driver.session()) {
+            var actual =
+                    session.executeRead(tx -> tx.run("MATCH ()-[r:CONTAINS]->() RETURN sum(toInteger(r.price)) AS cash")
+                            .single()
+                            .get("cash")
+                            .asLong());
+
+            assertThat(actual).isEqualTo(0L);
+        }
+    }
+
+    @Test
+    void should_create_expected_constraints() {
+        try (var session = driver.session()) {
+            List<String> expected = List.of(
+                    "customer_id_key",
+                    "customer_id_type",
+                    "customer_full_name_type",
+                    "invoice_id_key",
+                    "invoice_id_type",
+                    "sku_id_key",
+                    "sku_id_type",
+                    "sku_description_type",
+                    "fruit_type_key",
+                    "fruit_type_type");
+
+            var result = session.executeRead(tx -> tx.run("SHOW CONSTRAINTS YIELD name")
+                    .list(record -> record.get("name").asString()));
+
+            assertThat(result).containsExactlyInAnyOrderElementsOf(expected);
+        }
+    }
+
+    @Test
+    void should_create_expected_indexes() {
+        try (var session = driver.session()) {
+            List<String> expected = List.of(
+                    "customer_id_key",
+                    "invoice_id_key",
+                    "sku_id_key",
+                    "fruit_type_key",
+                    "sku_description_text",
+                    "sku_amount_range");
+
+            var result = session.executeRead(
+                    tx -> tx.run("SHOW INDEXES YIELD name, type WHERE NOT type = 'LOOKUP' RETURN name")
+                            .list(record -> record.get("name").asString()));
+
+            assertThat(result).containsExactlyInAnyOrderElementsOf(expected);
+        }
+    }
+
+    @Test
     void should_not_deadlock() {
         // Verify that the running container has the metrics feature enabled to prevent false-positives.
         try (var session = driver.session()) {

@@ -6,6 +6,7 @@ libraries. For an overview of the licenses see the NOTICE.txt file.
 Apache Software License, Version 2.0
   ASM based accessors helper used by json-smart
   import-spec
+  import-spec-cypher-support
   Internet Time Utility
   Jackson-annotations
   Jackson-core
@@ -14,6 +15,7 @@ Apache Software License, Version 2.0
   JSON Small and Fast Parser
   json-path
   JsonSchemaValidator
+  org.apiguardian:apiguardian-api
   SnakeYAML
 ------------------------------------------------------------------------------
 

@@ -71,6 +71,11 @@ targets:
                   - name: 'sku_description_type'
                     label: 'Sku'
                     property: 'description'
+              text_indexes:
+                  - name: 'sku_description_text'
+                    label: 'Sku'
+                    property: 'description'
+
         - source: 'fruit'
           name: 'fruit_type_nodes'
           write_mode: 'merge'
@@ -136,6 +141,15 @@ targets:
               key_mappings:
                   - source_field: 'sku_id'
                     node_property: 'skuId'
+          properties:
+              - source_field: 'amount'
+                target_property: 'amount'
+                target_property_type: 'integer'
+          schema:
+              range_indexes:
+                  - name: 'sku_amount_range'
+                    properties:
+                        - 'amount'
         - source: 'typed'
           name: 'sku_of_type_fruit'
           write_mode: 'create'
