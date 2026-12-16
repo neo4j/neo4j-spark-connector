@@ -17,6 +17,7 @@
 package org.neo4j.spark.ingest;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.apache.spark.sql.Column;
@@ -26,6 +27,7 @@ import org.apache.spark.sql.Row;
 import org.apache.spark.sql.SparkSession;
 import org.apache.spark.sql.functions;
 import org.neo4j.importer.v1.ImportSpecification;
+import org.neo4j.importer.v1.cypher.CypherStatements;
 import org.neo4j.importer.v1.pipeline.*;
 import org.neo4j.importer.v1.targets.PropertyMapping;
 import org.neo4j.spark.ingest.planner.DiagonalPartitionPlanner;
@@ -82,8 +84,11 @@ public class Neo4jIngestionPlan {
         SparkSession.setActiveSession(spark);
         spark.sparkContext().setCallSite("Neo4j Ingestion " + SpecStringFormatter.formatNodePattern(node));
 
-        applyConfigurationOptions(
-                        datasets.get(node.sourceName()).repartition(workers).write())
+        withSchema(
+                        configure(datasets.get(node.sourceName())
+                                .repartition(workers)
+                                .write()),
+                        CypherStatements.generateNodeSchema(node))
                 .mode(SpecStringFormatter.formatWriteMode(node.writeMode()))
                 .format(FORMAT)
                 .option("labels", SpecStringFormatter.formatLabels(node.labels()))
@@ -134,7 +139,7 @@ public class Neo4jIngestionPlan {
                 SpecStringFormatter.formatLabels(relationship.endNode().labels());
         var targetKeys = SpecStringFormatter.formatKeys(relationship.endNode().keyProperties());
 
-        var dfw = applyConfigurationOptions(waveWriter)
+        var writer = withSchema(configure(waveWriter), CypherStatements.generateRelationshipSchema(relationship))
                 .mode(SpecStringFormatter.formatWriteMode(relationship.writeMode()))
                 .format(FORMAT)
                 .option("relationship", relationship.type())
@@ -153,20 +158,27 @@ public class Neo4jIngestionPlan {
         var relationshipProperties = SpecStringFormatter.formatProperties(relationship.nonKeyProperties());
 
         if (!relationshipKeys.isBlank()) {
-            dfw = dfw.option("relationship.keys", relationshipKeys);
+            writer = writer.option("relationship.keys", relationshipKeys);
         }
 
         if (!relationshipProperties.isBlank()) {
-            dfw = dfw.option("relationship.properties", relationshipProperties);
+            writer = writer.option("relationship.properties", relationshipProperties);
         }
 
-        dfw.save();
+        writer.save();
     }
 
-    private DataFrameWriter<Row> applyConfigurationOptions(DataFrameWriter<Row> on) {
+    private DataFrameWriter<Row> configure(DataFrameWriter<Row> writer) {
         for (var opt : this.configuration.keySet()) {
-            on = on.option(opt, this.configuration.get(opt));
+            writer = writer.option(opt, this.configuration.get(opt));
         }
-        return on;
+        return writer;
+    }
+
+    private static DataFrameWriter<Row> withSchema(DataFrameWriter<Row> writer, List<String> statements) {
+        for (int i = 0; i < statements.size(); i++) {
+            writer = writer.option("script." + i, statements.get(i));
+        }
+        return writer;
     }
 }
