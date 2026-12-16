@@ -116,6 +116,11 @@ Unity Catalog support follows the same restriction as the cluster access mode: N
 
 Refer to the link:https://docs.databricks.com/en/compute/access-mode-limitations.html[Databricks access mode limitations] for further information.
 
+[#composite-databases]
+== Composite databases
+
+Composite databases are not supported for reads or writes.
+
 [#report]
 == Report a new issue
 
