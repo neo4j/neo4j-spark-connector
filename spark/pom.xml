@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.neo4j.connectors</groupId>
         <artifactId>spark-parent</artifactId>
-        <version>6.2.1</version>
+        <version>6.2.2-SNAPSHOT</version>
     </parent>
     <artifactId>spark</artifactId>
     <packaging>jar</packaging>
@@ -39,13 +39,13 @@
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-lang3.version>3.22.0</commons-lang3.version>
         <connectors-commons.version>1.0.1</connectors-commons.version>
-        <cypherdsl.version>2025.4.0</cypherdsl.version>
+        <cypherdsl.version>2025.4.1</cypherdsl.version>
         <jboss-logging.version>3.6.3.Final</jboss-logging.version>
         <log4j.version>2.26.1</log4j.version>
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
         <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
         <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
-        <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
+        <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
         <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
         <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>

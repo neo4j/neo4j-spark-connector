@@ -63,6 +63,8 @@ Below is an example on how to interact with the API.
 Once your job hits `spark-submit`, you can enjoy a deadlock-free ingestion.
 
 ```python
+from pathlib import Path
+
 from neo4j_spark_ingest import Neo4jIngestionPlan, SparkSource
 
 # define you sources, it should be a set of `SparkSource` objects, where you freely pick any spark format
@@ -71,16 +73,16 @@ sources = {
     SparkSource("invoice", spark.read().option("header", "true").csv("invoice.csv")),
 }
 
-# provide your `import-spec` which will declare the import job, yaml or json accepted
+# provide your `import-spec` which will declare the import job
+# yaml or json accepted, as a raw string, UTF-8 bytes, a path, or an open text/binary stream
 # see here: https://github.com/neo4j/import-spec/
-with open("retail-ingestion-import-spec.yaml", encoding="utf-8") as spec_file:
-    spec = spec_file.read()
+spec_path = Path("retail-ingestion-import-spec.yaml")
 
 # now you have all the pieces!
 ingestion = Neo4jIngestionPlan.plan(
     spark,
     sources,
-    spec,
+    spec_path,
     workers=4,
     url="neo4j://localhost:7687",
     authentication_type="basic",
@@ -93,7 +95,10 @@ ingestion.ingest()
 ```
 
 Note that the SparkSession definition is omited but of course you need it from your environment.
-Note that `spec` is the raw string represented YAML or JSON document.
+The import spec may be a raw YAML or JSON string, UTF-8 encoded bytes, a path-like object, or an open text or
+binary stream. A plain `str` is always interpreted as the spec content itself, never as a file path; pass a
+`pathlib.Path` (or another `os.PathLike`) to read the spec from a file. Paths, bytes, and stream contents are
+decoded as UTF-8.
 Keyword arguments create a configuration which will be bypassed directly to the Neo4j Spark Connector.
 You can also pass a dict from str to str.
 Numeric and Boolean option values are converted to the strings expected by the Java API.

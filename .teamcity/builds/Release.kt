@@ -60,6 +60,11 @@ class Release(id: String, name: String, javaVersion: JavaVersion) :
             password("env.JRELEASER_MAVENCENTRAL_TOKEN", "%publish-password%")
           }
 
+          outputParams {
+            param("version", "%releaseVersion%")
+            param("dryRun", "%$DRY_RUN%")
+          }
+
           steps {
             setVersion("Set release version", "%releaseVersion%", javaVersion)
 

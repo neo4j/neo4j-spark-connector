@@ -17,6 +17,7 @@
 package org.neo4j.spark.cypher
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestInstance.Lifecycle
 import org.junit.jupiter.params.ParameterizedTest
@@ -45,6 +46,24 @@ class QueryEmbedderTest {
     val result = embedder.embedWrite(query, "events", "event", scriptResult).build().getCypher
 
     assertThat(result).isEqualTo(expected)
+  }
+
+  @ParameterizedTest
+  @MethodSource(Array("cypher25_rejected_read_cases"))
+  def rejects_cypher25_syntax_that_the_rewrite_would_drop(query: String, expectedConstruct: String): Unit = {
+    assertThatThrownBy(() => embedder.embedRead(query, ""))
+      .isInstanceOf(classOf[IllegalArgumentException])
+      .hasMessageContaining("Cypher 25")
+      .hasMessageContaining(expectedConstruct)
+  }
+
+  @ParameterizedTest
+  @MethodSource(Array("cypher25_rejected_write_cases"))
+  def rejects_cypher25_syntax_on_write(query: String, expectedConstruct: String): Unit = {
+    assertThatThrownBy(() => embedder.embedWrite(query, "events", "event", ""))
+      .isInstanceOf(classOf[IllegalArgumentException])
+      .hasMessageContaining("Cypher 25")
+      .hasMessageContaining(expectedConstruct)
   }
 
   private def embed_read_cases(): Stream[Arguments] =
@@ -84,6 +103,90 @@ class QueryEmbedderTest {
         "WITH 42 as y RETURN *, y AS x",
         "",
         "CALL () {WITH 42 AS y RETURN *, y AS x} RETURN *, x"
+      ),
+      argumentSet(
+        "allows NEXT as relationship type",
+        "MATCH (a)-[:NEXT]->(b) RETURN b",
+        "",
+        "CALL () {MATCH (a)-[:NEXT]->(b) RETURN b} RETURN b"
+      ),
+      argumentSet(
+        "allows NEXT as property and alias",
+        "MATCH (n) RETURN n.next AS next",
+        "",
+        "CALL () {MATCH (n) RETURN n.next AS next} RETURN next"
+      ),
+      argumentSet(
+        "allows NEXT inside string literal",
+        "MATCH (n) WHERE n.note = 'use NEXT here' RETURN n",
+        "",
+        "CALL () {MATCH (n) WHERE n.note = 'use NEXT here' RETURN n} RETURN n"
+      ),
+      argumentSet(
+        "allows FILTER inside line comment",
+        "MATCH (n) // FILTER is fine in comments\nRETURN n",
+        "",
+        "CALL () {MATCH (n) RETURN n} RETURN n"
+      ),
+      argumentSet(
+        "allows FILTER as parameter name",
+        "MATCH (n) WHERE n.x = $filter RETURN n",
+        "",
+        "CALL () {MATCH (n) WHERE n.x = $filter RETURN n} RETURN n"
+      ),
+      argumentSet(
+        "allows FILTER as label",
+        "MATCH (n:Filter) RETURN n",
+        "",
+        "CALL () {MATCH (n:Filter) RETURN n} RETURN n"
+      )
+    )
+
+  private def cypher25_rejected_read_cases(): Stream[Arguments] =
+    Stream.of(
+      argumentSet(
+        "rejects FILTER",
+        "MATCH (n:Host) FILTER n.ip = '1' RETURN n.ip AS ip",
+        "FILTER"
+      ),
+      argumentSet(
+        "rejects LET",
+        "MATCH (n:Host) LET x = n.ip RETURN x",
+        "LET"
+      ),
+      argumentSet(
+        "rejects top level NEXT",
+        "MATCH (n) RETURN n.a AS a NEXT FILTER a > 1 RETURN a",
+        "NEXT"
+      ),
+      argumentSet(
+        "rejects NEXT inside CALL subquery",
+        "MATCH (n) CALL (n) { RETURN n.a AS a NEXT FILTER a > 1 RETURN a } RETURN a",
+        "NEXT"
+      ),
+      argumentSet(
+        "rejects FOR",
+        "FOR ip IN ['a', 'b'] MATCH (h:Host {ip: ip}) RETURN h.ip AS ip",
+        "FOR"
+      ),
+      argumentSet(
+        "rejects DIFFERENT RELATIONSHIPS",
+        "MATCH (h:Host)-[r:KNOWS]->(h2:Host) DIFFERENT RELATIONSHIPS RETURN h.ip",
+        "DIFFERENT RELATIONSHIPS"
+      ),
+      argumentSet(
+        "rejects REPEATABLE ELEMENTS",
+        "MATCH REPEATABLE ELEMENTS (h:Host)-[r:KNOWS]->(h2:Host) RETURN h.ip",
+        "REPEATABLE ELEMENTS"
+      )
+    )
+
+  private def cypher25_rejected_write_cases(): Stream[Arguments] =
+    Stream.of(
+      argumentSet(
+        "rejects NEXT on write",
+        "CREATE (n:RejectedWrite {ip: event.ip}) NEXT SET n.done = true",
+        "NEXT"
       )
     )
 
@@ -112,6 +215,12 @@ class QueryEmbedderTest {
         "UNWIND event.values AS value WITH value ORDER BY value SKIP 1 LIMIT 1 CREATE (:EmbeddedWriteSkipLimit {value: value})",
         "",
         "UNWIND $events AS event CALL (event) {UNWIND event.values AS value WITH value ORDER BY value ASC SKIP 1 LIMIT 1 CREATE (:`EmbeddedWriteSkipLimit` {value: value})}"
+      ),
+      argumentSet(
+        "allows NEXT as property on write",
+        "CREATE (n:EmbeddedWriteNext {next: event.next})",
+        "",
+        "UNWIND $events AS event CALL (event) {CREATE (n:`EmbeddedWriteNext` {next: event.next})}"
       )
     )
 }

@@ -20,6 +20,7 @@ import org.apache.commons.lang3.exception.ExceptionUtils
 import org.apache.spark.internal.Logging
 import org.apache.spark.sql.sources.Filter
 import org.apache.spark.sql.types.DataTypes
+import org.apache.spark.sql.types.MapType
 import org.apache.spark.sql.types.StructField
 import org.apache.spark.sql.types.StructType
 import org.neo4j.caniuse.Neo4j
@@ -319,7 +320,8 @@ class SchemaService(
     val limitedQuery =
       if (isValidQuery(randLimitedQueryForSchema, params)) randLimitedQueryForSchema else randCallLimitedQueryForSchema
 
-    val structFields = retrieveSchema(limitedQuery, params, { record => record.asMap.asScala.toMap })
+    val structFields =
+      retrieveSchema(s"${fullPreamble(neo4j, options)}$limitedQuery", params, { record => record.asMap.asScala.toMap })
 
     val columns = getReturnedColumns(query, params)
     if (columns.isEmpty && structFields.isEmpty) {
@@ -429,8 +431,10 @@ class SchemaService(
       .toSeq
   }
 
+  private def explain(query: String): String = s"${fullPreamble(neo4j, options)}EXPLAIN $query"
+
   private def getReturnedColumns(query: String, params: util.Map[String, AnyRef]): Array[String] =
-    session.executeRead(tx => tx.run("EXPLAIN " + query, params).keys(), sessionTransactionConfig)
+    session.executeRead(tx => tx.run(explain(query), params).keys(), sessionTransactionConfig)
       .asScala.toArray
 
   def struct(): StructType = {
@@ -635,7 +639,7 @@ class SchemaService(
   ): String =
     try {
       val queryType =
-        session.executeRead(tx => tx.run(s"EXPLAIN $query", params).consume(), sessionTransactionConfig).queryType()
+        session.executeRead(tx => tx.run(explain(query), params).consume(), sessionTransactionConfig).queryType()
       if (expectedQueryTypes.isEmpty || expectedQueryTypes.contains(queryType)) {
         ""
       } else {
@@ -658,7 +662,7 @@ class SchemaService(
 
   def validateQueryCount(query: String): String =
     try {
-      val summary = session.executeRead(tx => tx.run(s"EXPLAIN $query").consume(), sessionTransactionConfig)
+      val summary = session.executeRead(tx => tx.run(explain(query)).consume(), sessionTransactionConfig)
       val queryType = summary.queryType()
       val maybePlan = summary.queryPlan()
       if (maybePlan.isEmpty) {
@@ -685,7 +689,7 @@ class SchemaService(
   ): Boolean =
     try {
       val queryType =
-        session.executeRead(tx => tx.run(s"EXPLAIN $query", params).consume(), sessionTransactionConfig).queryType()
+        session.executeRead(tx => tx.run(explain(query), params).consume(), sessionTransactionConfig).queryType()
       expectedQueryTypes.isEmpty || expectedQueryTypes.contains(queryType)
     } catch {
       case e: Throwable =>
@@ -741,7 +745,8 @@ class SchemaService(
     session.executeWrite(
       tx => {
         properties
-          .filter(t => struct.exists(f => f.name == t._1))
+          // maps are not supported for Cypher type constraints, skip creating them
+          .filter(t => struct.exists(f => f.name == t._1 && !f.dataType.isInstanceOf[MapType]))
           .map(t => {
             val field = struct.find(f => f.name == t._1).get
             (t._2, sparkToCypherTypeConverter.convert(field.dataType), field.nullable)
@@ -880,7 +885,7 @@ class SchemaService(
   def execute(queries: Seq[String]): util.List[util.Map[String, AnyRef]] = {
     val queryMap = queries
       .map(query => {
-        (session.executeRead(tx => tx.run(s"EXPLAIN $query").consume(), sessionTransactionConfig).queryType(), query)
+        (session.executeRead(tx => tx.run(explain(query)).consume(), sessionTransactionConfig).queryType(), query)
       })
       .groupBy(_._1)
       .view.mapValues(_.map(_._2))

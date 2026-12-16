@@ -39,9 +39,10 @@ Map<String, String> options = Map.of(
         "workers", "4",
         "batch.size", "5000");
 
-String spec = Files.readString(Path.of("fruteria.yaml"), StandardCharsets.UTF_8);
-Neo4jParallelIngestion plan = Neo4jIngestPlanAPI.plan(spark, sources, spec, options);
-plan.ingest(true); // true when relationship start/end keys are disjoint per partition
+try (var spec = Files.newBufferedReader(Path.of("fruteria.yaml"), StandardCharsets.UTF_8)) {
+    var plan = Neo4jIngestionApi.plan(spark, sources, spec, options);
+    plan.ingest(true); // true when relationship start/end keys are disjoint per partition
+}
 ```
 
 `plan` throws `SpecificationException` when parsing or validation fails. The options map supplies the Neo4j connection
@@ -80,10 +81,14 @@ for key, value in {
 }.items():
     options.put(key, value)
 
+# java.io.Reader is abstract; use a concrete implementation such as StringReader.
+# Reading the file in Python keeps UTF-8 explicit; Py4J converts the string to a Java String.
+spec = jvm.java.io.StringReader(Path("fruteria.yaml").read_text(encoding="utf-8"))
+
 plan = jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan(
     spark._jsparkSession,
     sources,
-    Path("fruteria.yaml").read_text(encoding="utf-8"),
+    spec,
     options,
 )
 plan.ingest(False)
