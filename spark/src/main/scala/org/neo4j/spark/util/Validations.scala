@@ -181,8 +181,8 @@ case class ValidateConnection(neo4jOptions: Neo4jOptions, jobId: String) extends
     try {
       driverCache = new DriverCache(neo4jOptions.connection)
       driverCache.getOrCreate().verifyConnectivity()
-    } finally {
-      Neo4jUtil.closeSafely(driverCache)
+    } catch {
+      case _: Throwable => Neo4jUtil.closeSafely(driverCache)
     }
   }
 }
