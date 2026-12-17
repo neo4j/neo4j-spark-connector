@@ -21,9 +21,13 @@ import org.apache.spark.sql.SaveMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
+import org.neo4j.caniuse.CanIUse
+import org.neo4j.caniuse.Dbms
 import org.neo4j.driver.Session
 import org.neo4j.driver.SessionConfig
 import org.neo4j.driver.exceptions.ClientException
@@ -34,6 +38,13 @@ import java.util.Arrays
 class CompositeDatabaseIT(val withCall: Boolean) extends SparkConnectorScalaSuiteIT {
 
   private val driver = SparkConnectorScalaSuiteIT.driver
+
+  @Before
+  def skipNeo4jVersions(): Unit = {
+    Assume.assumeTrue(
+      CanIUse.INSTANCE.canIUse(Dbms.INSTANCE.compositeDatabases()).withNeo4j(SparkConnectorScalaSuiteIT.neo4j)
+    )
+  }
 
   @Test
   def compositeDatabaseRead(): Unit = {
