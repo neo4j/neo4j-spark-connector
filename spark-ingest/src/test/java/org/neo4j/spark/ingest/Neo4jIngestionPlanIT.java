@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -86,18 +85,13 @@ class Neo4jIngestionPlanIT {
         Set<SparkSource> sources =
                 Set.of(customerSource, invoiceSource, skuSource, fruitSource, orderedSource, hasSource, typedSource);
 
-        Map<String, String> connectorOptions = new HashMap<>();
-        connectorOptions.put("workers", "4");
-        connectorOptions.put("url", NEO4J.getBoltUrl());
-        connectorOptions.put("authentication.type", "basic");
-        connectorOptions.put("authentication.basic.username", "neo4j");
-        connectorOptions.put("authentication.basic.password", NEO4J.getAdminPassword());
-        connectorOptions.put("batch.size", "15"); // creates tons of deadlock opportunities (there won't be any though)
-
         try (var stream = Neo4jIngestionPlanIT.class.getResourceAsStream("/specs/fruteria.yaml")) {
             assertThat(stream).isNotNull();
             try (var spec = new InputStreamReader(stream, UTF_8)) {
-                Neo4jIngestionPlan plan = Neo4jIngestionApi.plan(SPARK, sources, spec, connectorOptions);
+                var variables = Map.of(
+                        "neo4jUrl", NEO4J.getBoltUrl(),
+                        "neo4jPassword", NEO4J.getAdminPassword());
+                var plan = Neo4jIngestionApi.plan(SPARK, sources, spec, variables);
                 plan.ingest(false);
             }
         }

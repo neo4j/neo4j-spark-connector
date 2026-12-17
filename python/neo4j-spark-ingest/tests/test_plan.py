@@ -14,11 +14,11 @@ the JVM module.
 
 
 class PlanTest(unittest.TestCase):
-    def test_plan_converts_python_objects_and_options(self):
+    def test_plan_converts_python_objects_and_variables(self):
         spark = MagicMock()
         dataframe = MagicMock()
         java_sources = spark._jvm.java.util.HashSet.return_value
-        java_config = spark._jvm.java.util.HashMap.return_value
+        java_variables = spark._jvm.java.util.HashMap.return_value
         java_spec = spark._jvm.java.io.StringReader.return_value
         java_plan = (
             spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan.return_value
@@ -28,10 +28,13 @@ class PlanTest(unittest.TestCase):
             spark,
             [SparkSource("customer", dataframe)],
             "version: '1'",
-            {"url": "neo4j://localhost:7687", "workers": "2"},
-            workers=4,
-            batch_size=20_000,
-            some_flag=True,
+            {
+                "url": "neo4j://localhost:7687",
+                "workers": 4,
+                "batchSize": 20_000,
+                "someFlag": True,
+                "ratio": 1.5,
+            },
         )
 
         java_source = spark._jvm.org.neo4j.spark.ingest.SparkSource.return_value
@@ -39,17 +42,56 @@ class PlanTest(unittest.TestCase):
             "customer", dataframe._jdf
         )
         java_sources.add.assert_called_once_with(java_source)
-        java_config.put.assert_any_call("url", "neo4j://localhost:7687")
-        java_config.put.assert_any_call("workers", "4")
-        java_config.put.assert_any_call("batch.size", "20000")
-        java_config.put.assert_any_call("some.flag", "true")
+        java_variables.put.assert_any_call("url", "neo4j://localhost:7687")
+        java_variables.put.assert_any_call("workers", 4)
+        java_variables.put.assert_any_call("batchSize", 20_000)
+        java_variables.put.assert_any_call("someFlag", True)
+        java_variables.put.assert_any_call("ratio", 1.5)
         spark._jvm.java.io.StringReader.assert_called_once_with("version: '1'")
         spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan.assert_called_once_with(
-            spark._jsparkSession, java_sources, java_spec, java_config
+            spark._jsparkSession, java_sources, java_spec, java_variables
         )
 
         result.ingest(disjoint=True)
         java_plan.ingest.assert_called_once_with(True)
+
+    def test_plan_uses_overload_without_variables_when_none_are_given(self):
+        spark = MagicMock()
+        java_sources = spark._jvm.java.util.HashSet.return_value
+        java_spec = spark._jvm.java.io.StringReader.return_value
+
+        Neo4jIngestionPlan.plan(
+            spark,
+            [SparkSource("customer", MagicMock())],
+            "version: '1'",
+        )
+
+        spark._jvm.java.util.HashMap.assert_not_called()
+        spark._jvm.org.neo4j.spark.ingest.Neo4jIngestionApi.plan.assert_called_once_with(
+            spark._jsparkSession, java_sources, java_spec
+        )
+
+    def test_plan_rejects_none_variable_values(self):
+        spark = MagicMock()
+
+        with self.assertRaisesRegex(ValueError, "cannot be None"):
+            Neo4jIngestionPlan.plan(
+                spark,
+                [SparkSource("customer", MagicMock())],
+                "version: '1'",
+                {"url": None},
+            )
+
+    def test_plan_rejects_non_primitive_variable_values(self):
+        spark = MagicMock()
+
+        with self.assertRaisesRegex(TypeError, "string, number or boolean"):
+            Neo4jIngestionPlan.plan(
+                spark,
+                [SparkSource("customer", MagicMock())],
+                "version: '1'",
+                {"labels": ["Person"]},
+            )
 
     def test_plan_accepts_spec_path(self):
         spark = MagicMock()
