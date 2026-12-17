@@ -25,6 +25,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.MockedConstruction
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockConstruction
+import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.when
@@ -47,7 +48,7 @@ class DriverLifecycleTest {
   private val neo4j = new Neo4j(new Neo4jVersion(5, 26, 0), ENTERPRISE, SELF_MANAGED, Collections.emptySet())
 
   @Test
-  def releasesDriverAfterSuccessfulConnectionValidation(): Unit = {
+  def keepsDriverAfterSuccessfulConnectionValidation(): Unit = {
     val driver = mock(classOf[Driver])
     var driverCache: DriverCache = null
     val construction = mockConstruction(
@@ -61,7 +62,7 @@ class DriverLifecycleTest {
 
     try {
       ValidateConnection(new Neo4jOptions(options), "job-1").validate()
-      verify(driverCache).close()
+      verify(driverCache, never()).close()
     } finally {
       construction.close()
     }
