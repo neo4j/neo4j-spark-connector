@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.util.Map;
 import java.util.Set;
 import org.apache.spark.sql.SparkSession;
@@ -49,11 +50,43 @@ class Neo4jIngestionApiTest {
                         new SparkSource("has", spark.emptyDataFrame()),
                         new SparkSource("typed", spark.emptyDataFrame()));
 
-                var plan =
-                        Neo4jIngestionApi.plan(spark, sources, specReader, Map.of("url", "localhost", "workers", "1"));
+                var variables = Map.of("neo4jUrl", "neo4j://localhost:7687", "neo4jPassword", "password");
+                var plan = Neo4jIngestionApi.plan(spark, sources, specReader, variables);
 
                 assertThat(plan).isNotNull();
             }
+        }
+    }
+
+    @Test
+    void interpolates_config_variables() throws IOException, SpecificationException {
+        try (SparkSession spark = SparkSession.builder()
+                .master("local[1]")
+                .appName("spark-ingest-plan-api-test")
+                .config("spark.ui.enabled", "false")
+                .getOrCreate()) {
+
+            var sources = Set.of(new SparkSource("a-source", spark.emptyDataFrame()));
+            var spec = """
+                    version: '1'
+                    config:
+                      url: $url
+                      workers: $workers
+                    targets:
+                      nodes:
+                        - name: a-node
+                          source: a-source
+                          labels:
+                            - Person
+                          properties:
+                            - source_field: id
+                              target_property: id
+                    """;
+
+            var plan = Neo4jIngestionApi.plan(
+                    spark, sources, new StringReader(spec), Map.of("url", "neo4j://localhost:7687", "workers", 2));
+
+            assertThat(plan).isNotNull();
         }
     }
 }

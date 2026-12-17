@@ -22,7 +22,6 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import java.io.IOException;
 import java.io.StringReader;
-import java.util.Map;
 import java.util.Set;
 import org.apache.spark.sql.SparkSession;
 import org.junit.jupiter.api.AfterAll;
@@ -49,6 +48,42 @@ class Neo4jIngestionPlanTest {
     @AfterAll
     static void tearDown() throws IOException {
         spark.close();
+    }
+
+    @Test
+    void fails_when_spec_does_not_declare_url() {
+        assertErrorCode("""
+                version: '1'
+                config:
+                  workers: 1
+                targets:
+                  nodes:
+                    - name: a-node
+                      source: a-source
+                      labels:
+                        - Person
+                      properties:
+                        - source_field: id
+                          target_property: id
+                """, "SPIN-005");
+    }
+
+    @Test
+    void fails_when_spec_does_not_declare_workers() {
+        assertErrorCode("""
+                version: '1'
+                config:
+                  url: neo4j://localhost:7687
+                targets:
+                  nodes:
+                    - name: a-node
+                      source: a-source
+                      labels:
+                        - Person
+                      properties:
+                        - source_field: id
+                          target_property: id
+                """, "SPIN-006");
     }
 
     @Test
@@ -122,15 +157,12 @@ class Neo4jIngestionPlanTest {
     private static void assertErrorCode(String specContent, String errorCode) {
         var sources = Set.of(new SparkSource("a-source", spark.emptyDataFrame()));
 
-        try (var spec = new StringReader(specContent)) {
-            assertThatThrownBy(() ->
-                            Neo4jIngestionApi.plan(spark, sources, spec, Map.of("url", "localhost", "workers", "1")))
-                    .isInstanceOf(InvalidSpecificationException.class)
-                    .satisfies(error -> assertThat(((InvalidSpecificationException) error)
-                                    .getResult()
-                                    .getErrors())
-                            .extracting(SpecificationError::getCode)
-                            .contains(errorCode));
-        }
+        assertThatThrownBy(() -> Neo4jIngestionApi.plan(spark, sources, new StringReader(specContent)))
+                .isInstanceOf(InvalidSpecificationException.class)
+                .satisfies(error -> assertThat(((InvalidSpecificationException) error)
+                                .getResult()
+                                .getErrors())
+                        .extracting(SpecificationError::getCode)
+                        .contains(errorCode));
     }
 }
