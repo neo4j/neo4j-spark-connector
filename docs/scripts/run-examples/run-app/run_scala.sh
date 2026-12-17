@@ -8,6 +8,7 @@ mkdir -p scala-example
 cd scala-example
 
 cp $EXAMPLES_ROOT/scala/build.sbt .
+sed -i '' -e "s/{scala-version}/$SCALA_VERSION/g" build.sbt
 sed -i '' -e "s/{exact-scala-version}/$EXACT_SCALA_VERSION/g" build.sbt
 sed -i '' -e "s/{spark-version}/$SPARK_VERSION/g" build.sbt
 sed -i '' -e "s/{exact-connector-version}/$CONNECTOR_VERSION/g" build.sbt
