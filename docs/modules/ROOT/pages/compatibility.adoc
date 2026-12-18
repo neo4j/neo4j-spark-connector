@@ -18,11 +18,17 @@ The connector runs in these environments, but it does not support any new Spark 
 |===
 | Spark | Connector | Scala | Python | Maven Artifact
 
-|*4.2*
-|6.2.0
+|*4.3*
+|6.3.0
 |2.13
 |3.14, 3.13, 3.12, 3.11, 3.10
-|`org.neo4j.connectors:spark:6.2.0-s_2.13`
+|`org.neo4j.connectors:spark:6.3.0-s_2.13`
+
+|*4.2*
+|6.2.1
+|2.13
+|3.14, 3.13, 3.12, 3.11, 3.10
+|`org.neo4j.connectors:spark:6.2.1-s_2.13`
 
 |*4.1*
 |6.1.2

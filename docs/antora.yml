@@ -8,8 +8,8 @@ nav:
 asciidoc:
   attributes:
     theme: docs
-    connector-version: '6.2'
-    exact-connector-version: '6.2.1'
+    connector-version: '6.3'
+    exact-connector-version: '6.3.0'
     scala-version: '2.13'
     exact-scala-version: '2.13.18'
     spark-version: '4.3.0'
