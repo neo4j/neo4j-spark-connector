@@ -27,13 +27,13 @@ import org.neo4j.caniuse.Neo4j
 import org.neo4j.caniuse.Neo4jDeploymentType
 import org.neo4j.caniuse.Neo4jEdition
 import org.neo4j.caniuse.Neo4jVersion
+import org.neo4j.driver.Driver
 import org.neo4j.driver.TransactionContext
 import org.neo4j.spark.config.TopN
 import org.neo4j.spark.converter.CypherToSparkTypeConverter
 import org.neo4j.spark.testsupport.Closeables.use
 import org.neo4j.spark.testsupport.SparkConnectorScalaBaseWithApocTSE
 import org.neo4j.spark.testsupport.SparkConnectorScalaSuiteWithApocIT
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 import org.neo4j.spark.util.Neo4jUtil
 import org.neo4j.spark.util.QueryType
@@ -226,14 +226,14 @@ class SchemaServiceWithApocTSE extends SparkConnectorScalaBaseWithApocTSE {
     )
 
     val neo4jOptions = new Neo4jOptions(options)
-    val driverCache = new DriverCache(neo4jOptions.connection)
+    val driver = neo4jOptions.connection.createDriver()
     val neo4j = new Neo4j(
       new Neo4jVersion(5, 26, 0),
       Neo4jEdition.ENTERPRISE,
       Neo4jDeploymentType.SELF_MANAGED,
       Collections.emptySet()
     )
-    val schemaService = new SchemaServiceFallbackSpy(neo4j, neo4jOptions, driverCache)
+    val schemaService = new SchemaServiceFallbackSpy(neo4j, neo4jOptions, driver)
 
     try {
       val pages = schemaService.skipLimitFromPartition(Some(TopN(2)))
@@ -246,7 +246,7 @@ class SchemaServiceWithApocTSE extends SparkConnectorScalaBaseWithApocTSE {
       assertEquals(0, schemaService.fallbackCount)
     } finally {
       schemaService.close()
-      driverCache.close()
+      driver.close()
     }
   }
 
@@ -273,14 +273,14 @@ class SchemaServiceWithApocTSE extends SparkConnectorScalaBaseWithApocTSE {
     )
 
     val neo4jOptions = new Neo4jOptions(options)
-    val driverCache = new DriverCache(neo4jOptions.connection)
+    val driver = neo4jOptions.connection.createDriver()
     val neo4j = new Neo4j(
       new Neo4jVersion(4, 4, 0),
       Neo4jEdition.ENTERPRISE,
       Neo4jDeploymentType.SELF_MANAGED,
       Collections.emptySet()
     )
-    val schemaService = new SchemaServiceFallbackSpy(neo4j, neo4jOptions, driverCache)
+    val schemaService = new SchemaServiceFallbackSpy(neo4j, neo4jOptions, driver)
 
     try {
       val pages = schemaService.skipLimitFromPartition(Some(TopN(2)))
@@ -293,7 +293,7 @@ class SchemaServiceWithApocTSE extends SparkConnectorScalaBaseWithApocTSE {
       assertEquals(0, schemaService.fallbackCount)
     } finally {
       schemaService.close()
-      driverCache.close()
+      driver.close()
     }
   }
 
@@ -314,24 +314,24 @@ class SchemaServiceWithApocTSE extends SparkConnectorScalaBaseWithApocTSE {
     val neo4jOptions: Neo4jOptions =
       new Neo4jOptions(options + (Neo4jOptions.URL -> SparkConnectorScalaSuiteWithApocIT.server.getBoltUrl))
 
-    val driverCache = new DriverCache(neo4jOptions.connection)
+    val driver = neo4jOptions.connection.createDriver()
     val neo4j = new Neo4j(
       new Neo4jVersion(5, 0, 0),
       Neo4jEdition.ENTERPRISE,
       Neo4jDeploymentType.SELF_MANAGED,
       Collections.emptySet()
     )
-    val schemaService: SchemaService = new SchemaService(neo4j, neo4jOptions, driverCache)
+    val schemaService: SchemaService = new SchemaService(neo4j, neo4jOptions, driver)
 
     val schema: StructType = schemaService.struct()
     schemaService.close()
-    driverCache.close()
+    driver.close()
 
     schema
   }
 
-  private class SchemaServiceFallbackSpy(neo4j: Neo4j, options: Neo4jOptions, driverCache: DriverCache)
-      extends SchemaService(neo4j, options, driverCache) {
+  private class SchemaServiceFallbackSpy(neo4j: Neo4j, options: Neo4jOptions, driver: Driver)
+      extends SchemaService(neo4j, options, driver) {
 
     var fallbackCount: Int = 0
 
