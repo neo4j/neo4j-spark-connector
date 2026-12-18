@@ -1,0 +1,9 @@
+[#known-issues]
+= Known issues and limitations
+:description: This page lists the current limitations and known issues of the Neo4j Connector for Apache Spark.
+
+[#composite-databases]
+== Composite databases
+
+Composite databases are not supported for writes.
+Reads are supported only when `USE` is wrapped in a `CALL` subquery; queries that use `USE` directly are not supported.
