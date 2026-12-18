@@ -23,7 +23,7 @@ label:new[]
 
 Spark Ingest
 | Introduces a new API to orchestrate parallel and deadlock-free ingestions using the Neo4j Spark Connector.
-A wrapper for PySpark is also available as a pip package https://pypi.org/project/neo4j-spark-ingest[here].
+A wrapper for PySpark is also available as a https://pypi.org/project/neo4j-spark-ingest[Python package].
 
 a|
 label:fixed[]
@@ -36,14 +36,14 @@ a|
 label:fixed[]
 
 Cypher preambles for schema inference
-| Fixes a bug where generated Cypher queries for schema inference would not have the Cypher preamble for e.g. Cypher version and query tuning parameters.
+| Fixes a bug where generated Cypher queries for schema inference would not include the Cypher preamble (Cypher version and query tuning parameters).
 
 |===
 
 [#_6_2_1]
 == Version 6.2.1 (14 December 2026)
 
-This is a maintenance release containing stability improvements and bug fixes. Also contains preview of Spark Ingest.
+This is a maintenance release containing stability improvements and bug fixes. Includes a preview of Spark Ingest.
 
 [cols="1,2",options="header"]
 |===
@@ -53,13 +53,13 @@ a|
 label:fixed[]
 
 Fails clearly on unsupported Cypher 25
-| Some Cypher 25 constructs are not yet supported. Instead of silently ignoring affected constructs we now stop the job if you try to use it with a clear message.
+| Some Cypher 25 constructs are not yet supported. Instead of silently ignoring affected constructs, the job stops with a clear message.
 
 a|
 label:fixed[]
 
 Improve driver session handling
-| Fixes an issue in our driver session handling for Spark jobs that run Neo4j tasks in parallel where job's process could end up staying alive even when the job is done.
+| Fixes an issue in the driver session handling for Spark jobs that run Neo4j tasks in parallel. In such cases, the job process does not end even when the job is completed.
 
 |===
 
@@ -76,7 +76,7 @@ a|
 label:new[]
 
 Spark 4.2 support
-| This is the first release tested with runtime Spark 4.2.
+| This is the first release tested with the Spark 4.2 runtime.
 
 a|
 label:new[]
