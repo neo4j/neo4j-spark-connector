@@ -9,11 +9,7 @@ NEO4J_PASSWORD = "password"
 NEO4J_DB = "neo4j"
 
 with (
-    SparkSession.builder.config("neo4j.url", NEO4J_URL)
-    .config("neo4j.authentication.basic.username", NEO4J_USERNAME)
-    .config("neo4j.authentication.basic.password", NEO4J_PASSWORD)
-    .config("neo4j.database", NEO4J_DB)
-    .getOrCreate()
+    SparkSession.builder.getOrCreate()
 ) as spark:
 
     # Define the sources as `SparkSource` objects

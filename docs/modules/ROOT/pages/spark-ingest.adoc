@@ -58,40 +58,19 @@ With this set up you can now orchestrate Spark ingestions via PySpark using the 
 include::example$spark-ingest/job.py[]
 ----
 
-== Configure Spark
+== Run the Spark job
 
-Locate the bundled JAR's path by calling the `neo4j_ingest_jar_path` function:
-
-[source, console]
-----
-INGEST_JAR="$(python3 -c 'from neo4j_spark_ingest import neo4j_ingest_jar_path; print(neo4j_ingest_jar_path())')"
-----
-
-Run this:
-
-[source, console]
-----
-echo $INGEST_JAR
-----
-
-To see something like `_<path to your Python environment>_/site-packages/neo4j_spark_ingest/lib/neo4j-spark-ingest.jar`.
-
-Potentially supply the Spark home too:
+If needed, set the Spark home directory:
 
 [source, console, subs="+quotes"]
 ----
 export SPARK_HOME=_<path to your Spark installation>_
 ----
 
-== Run the Spark job
-
-Then supply it together with the connector:
-
 [source, console, subs="attributes+"]
 ----
 spark-submit \
-  --packages org.neo4j.connectors:spark:{exact-connector-version}-s_{scala-version} \
-  --jars "$\{INGEST_JAR}" \
+  --packages org.neo4j.connectors:spark:{exact-connector-version}-s_{scala-version},org.neo4j.connectors:spark-ingest:{exact-connector-version}-s_{scala-version} \
   job.py
 ----
 
