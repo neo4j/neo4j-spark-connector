@@ -9,6 +9,7 @@
 --
 include::partial$dwh-list.adoc[]
 --
+* xref:spark-ingest.adoc[]
 
 * *Operations*
 * xref:reading.adoc[]

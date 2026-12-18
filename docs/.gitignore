@@ -44,3 +44,4 @@ node_modules/
 scripts/run-examples/run-app/scala-example
 scripts/run-examples/run-app/java-example
 scripts/run-examples/run-app/python-example
+scripts/run-examples/run-spark-ingest/ingest-example
