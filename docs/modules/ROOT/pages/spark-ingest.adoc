@@ -1,0 +1,86 @@
+= Spark Ingest
+
+Draft of the Spark Ingest Python package documentation.
+
+== Install
+
+[source, console]
+----
+python3 -m pip install neo4j-spark-ingest
+----
+
+== Add the spec
+
+.import-spec.yaml
+[source, yaml]
+----
+include::example$spark-ingest/import-spec.yaml[]
+----
+
+== Add data
+
+[.tabbed-example]
+====
+[.include-with-Customers]
+=====
+.customer.csv
+[source, csv]
+----
+include::example$spark-ingest/customer.csv[]
+----
+=====
+
+[.include-with-Invoices]
+=====
+.invoice.csv
+[source, csv]
+----
+include::example$spark-ingest/invoice.csv[]
+----
+=====
+
+[.include-with-Orders]
+=====
+.customer_ordered_invoice.csv
+[source, csv]
+----
+include::example$spark-ingest/customer_ordered_invoice.csv[]
+----
+=====
+====
+
+== Create the job file
+
+With this set up you can now orchestrate Spark ingestions via PySpark using the API.
+
+[source, python]
+----
+include::example$spark-ingest/job.py[]
+----
+
+== Run the Spark job
+
+If needed, set the Spark home directory:
+
+[source, console, subs="+quotes"]
+----
+export SPARK_HOME=_<path to your Spark installation>_
+----
+
+[source, console, subs="attributes+"]
+----
+spark-submit \
+  --packages org.neo4j.connectors:spark:{exact-connector-version}-s_{scala-version},org.neo4j.connectors:spark-ingest:{exact-connector-version}-s_{scala-version} \
+  job.py
+----
+
+Use a connector version appropriate for the Spark installation. Use the Neo4j Spark Ingest python lib appropriate to the selected connector version. Ingest python library should match the connector version (e.g. connector version v6.3.0 goes with ingest v6.3.0)
+
+[NOTE]
+====
+Ingestion via this API does so with parallelization and for high worker counts, the memory consumption in Spark might increase. You might see OOM errors, in that case, pass --driver-memory Xg to spark-submit to adjust how many gigabytes of RAM you provision.
+====
+
+== Reference
+
+https://github.com/neo4j/import-spec/
