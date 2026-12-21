@@ -38,6 +38,17 @@ class Build(
                             scala)))
               }
 
+              if (forPullRequests) {
+                dependentBuildType(
+                    skipWhenDocsOnly(
+                        SparkIngestPythonBuild(
+                            "${name}-spark-ingest-python-build",
+                            "spark-ingest python build and smoke test",
+                            DEFAULT_JAVA_VERSION,
+                            PythonVersion.V3_13,
+                        )))
+              }
+
               javaVersions.cartesianProduct(scalaVersions, neo4jVersions).forEach {
                   (java, scala, neo4j) ->
                 sequential {
