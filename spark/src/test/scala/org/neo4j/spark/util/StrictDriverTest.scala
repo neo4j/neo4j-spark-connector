@@ -81,20 +81,18 @@ class StrictDriverTest {
 
   @Test
   @SetSystemProperty(key = "strict.cypher", value = "true")
-  def driver_cache_wraps_driver_when_strict_mode_is_enabled(): Unit = {
-    val strictCache = new DriverCache(neo4jDriverOptions(port = 17600 + (System.nanoTime() % 1000).toInt))
-    val strictDriver = strictCache.getOrCreate()
+  def wraps_driver_when_strict_mode_is_enabled(): Unit = {
+    val strictDriver = neo4jDriverOptions(port = 17600 + (System.nanoTime() % 1000).toInt).createDriver()
     assertThat(strictDriver).isInstanceOf(classOf[StrictDriver])
-    strictCache.close()
+    strictDriver.close()
   }
 
   @Test
   @ClearSystemProperty(key = "strict.cypher")
-  def driver_cache_uses_regular_driver_when_strict_mode_is_disabled(): Unit = {
-    val nonStrictCache = new DriverCache(neo4jDriverOptions(port = 17600 + (System.nanoTime() % 1000).toInt))
-    val nonStrictDriver = nonStrictCache.getOrCreate()
+  def uses_regular_driver_when_strict_mode_is_disabled(): Unit = {
+    val nonStrictDriver = neo4jDriverOptions(port = 17600 + (System.nanoTime() % 1000).toInt).createDriver()
     assertThat(nonStrictDriver).isNotInstanceOf(classOf[StrictDriver])
-    nonStrictCache.close()
+    nonStrictDriver.close()
   }
 
   private def warningSummary(): ResultSummary = {

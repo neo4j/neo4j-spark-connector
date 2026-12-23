@@ -24,11 +24,11 @@ import org.assertj.core.api.Assertions.assertThatNoException
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
+import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.never
+import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.when
@@ -47,7 +47,7 @@ import org.neo4j.driver.exceptions.ServiceUnavailableException
 import org.neo4j.driver.exceptions.TransientException
 import org.neo4j.driver.summary.ResultSummary
 import org.neo4j.driver.summary.SummaryCounters
-import org.neo4j.spark.util.DriverCache
+import org.neo4j.spark.util.Neo4jDriverOptions
 import org.neo4j.spark.util.Neo4jOptions
 import org.neo4j.spark.util.Neo4jUnknownCommitOutcomeException
 
@@ -156,35 +156,38 @@ class BaseDataWriterTest {
   }
 
   @Test
-  def releasesDriverReferenceExactlyOnceOnCommit(): Unit = {
+  def closesDriverExactlyOnceOnCommit(): Unit = {
     val fixture = new Fixture()
     val writer = fixture.writer(Map.empty)
 
+    writer.write(InternalRow.empty)
     writer.commit()
     writer.close()
 
-    verify(fixture.driverCache).close()
+    verify(fixture.connection).createDriver()
+    verify(fixture.driver).close()
   }
 
   @Test
-  def doesNotReleaseAnUnacquiredDriverReferenceOnAbort(): Unit = {
+  def doesNotCreateADriverWhenAbortedBeforeWriting(): Unit = {
     val fixture = new Fixture()
     val writer = fixture.writer(Map.empty)
 
     writer.abort()
 
-    verify(fixture.driverCache, never()).close()
+    verify(fixture.connection, never()).createDriver()
   }
 
   private class Fixture {
     val driver: Driver = mock(classOf[Driver])
-    var driverCache: DriverCache = _
+    val connection: Neo4jDriverOptions = mock(classOf[Neo4jDriverOptions])
     val session: Session = mock(classOf[Session])
     val transaction: Transaction = mock(classOf[Transaction])
 
     val result: Result = mock(classOf[Result])
     private val summary = mock(classOf[ResultSummary])
 
+    when(connection.createDriver()).thenReturn(driver)
     when(driver.session(any(classOf[SessionConfig]))).thenReturn(session)
     when(session.isOpen).thenReturn(true)
     when(session.beginTransaction(any(classOf[TransactionConfig]))).thenReturn(transaction)
@@ -201,37 +204,25 @@ class BaseDataWriterTest {
     }
 
     /**
-     * Builds a writer whose [[DriverCache]] hands out the mocked driver. The construction mock stays open for the
-     * life of the fixture, which is the whole test.
+     * Builds a writer whose connection options hand out the mocked driver.
      */
     def writer(extraOptions: Map[String, String]): Neo4jDataWriter = {
-      val construction: MockedConstruction[DriverCache] = mockConstruction(
-        classOf[DriverCache],
-        (cache: DriverCache, _: MockedConstruction.Context) => {
-          driverCache = cache
-          when(cache.getOrCreate()).thenReturn(driver)
-          ()
-        }
+      val options = spy(new Neo4jOptions(Map(
+        Neo4jOptions.URL -> "bolt://localhost:7687",
+        "labels" -> ":Person",
+        "access.mode" -> "Write",
+        Neo4jOptions.TRANSACTION_RETRIES -> "2"
+      ) ++ extraOptions))
+      doReturn(connection, Nil: _*).when(options).connection
+      new Neo4jDataWriter(
+        neo4j,
+        "job-1",
+        0,
+        new StructType(),
+        SaveMode.Append,
+        options,
+        Collections.emptyList()
       )
-      try {
-        val options = new Neo4jOptions(Map(
-          Neo4jOptions.URL -> "bolt://localhost:7687",
-          "labels" -> ":Person",
-          "access.mode" -> "Write",
-          Neo4jOptions.TRANSACTION_RETRIES -> "2"
-        ) ++ extraOptions)
-        new Neo4jDataWriter(
-          neo4j,
-          "job-1",
-          0,
-          new StructType(),
-          SaveMode.Append,
-          options,
-          Collections.emptyList()
-        )
-      } finally {
-        construction.close()
-      }
     }
   }
 }

@@ -24,7 +24,6 @@ import org.apache.spark.sql.connector.write.WriterCommitMessage
 import org.apache.spark.sql.types.StructType
 import org.neo4j.caniuse.Neo4j
 import org.neo4j.spark.service.SchemaService
-import org.neo4j.spark.util.DriverCache
 import org.neo4j.spark.util.Neo4jOptions
 
 import scala.util.Using
@@ -38,20 +37,19 @@ class Neo4jBatchWriter(
 ) extends BatchWrite {
 
   override def createBatchWriterFactory(physicalWriteInfo: PhysicalWriteInfo): DataWriterFactory = {
-    val schemaService = new SchemaService(neo4j, neo4jOptions, driverCache)
-    schemaService.createOptimizations(structType)
-    val scriptResult = schemaService.execute(neo4jOptions.script.toIndexedSeq)
-    schemaService.close()
+    val scriptResult = Using.resource(neo4jOptions.connection.createDriver()) { driver =>
+      val scriptResult = Using.resource(new SchemaService(neo4j, neo4jOptions, driver)) { schemaService =>
+        schemaService.createOptimizations(structType)
+        schemaService.execute(neo4jOptions.script.toIndexedSeq)
+      }
 
-    if (neo4jOptions.indexAwait > 0) {
-      val driver = driverCache.getOrCreate()
-      try {
+      if (neo4jOptions.indexAwait > 0) {
         Using.resource(driver.session(neo4jOptions.session.toNeo4jSession())) { session =>
           session.executeRead(tx => tx.run(s"CALL db.awaitIndexes(${neo4jOptions.indexAwait})").consume())
         }
-      } finally {
-        driverCache.close()
       }
+
+      scriptResult
     }
 
     new Neo4jDataWriterFactory(
@@ -64,13 +62,7 @@ class Neo4jBatchWriter(
     )
   }
 
-  private val driverCache = new DriverCache(neo4jOptions.connection)
+  override def commit(messages: Array[WriterCommitMessage]): Unit = {}
 
-  override def commit(messages: Array[WriterCommitMessage]): Unit = {
-    driverCache.close()
-  }
-
-  override def abort(messages: Array[WriterCommitMessage]): Unit = {
-    driverCache.close()
-  }
+  override def abort(messages: Array[WriterCommitMessage]): Unit = {}
 }
