@@ -50,7 +50,7 @@
         <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
         <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
-        <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+        <maven-source-plugin.version>3.5.0</maven-source-plugin.version>
         <maven.deploy.skip>false</maven.deploy.skip>
         <mockito.version>5.25.0</mockito.version>
         <neo4j.experimental>false</neo4j.experimental>
