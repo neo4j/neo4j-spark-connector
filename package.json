@@ -4,7 +4,7 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@commitlint/lint": "^21.3.0",
     "@commitlint/load": "^21.3.0",
-    "danger": "^14.2.0",
+    "danger": "^14.2.2",
     "husky": "^9.1.7",
     "undici": "^8.14.1"
   },
